@@ -1,0 +1,1402 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="INR Log">
+<meta name="theme-color" content="#f4f4f1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>INR Log</title>
+</head><body>
+<style>
+/* Layout: phone = one column (add, latest, chart, calibration, history); desktop = sticky entry column left, charts and tables right.
+   Color: validated reference palette (blue/orange/aqua/yellow slots) on cool neutrals. Type: system sans only. */
+:root{
+  color-scheme: light;
+  --bg:#f4f4f1; --surface:#fcfcfb; --field:#ffffff;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#737169;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.12);
+  --accent:#2a78d6; --accent-ink:#ffffff; --accent-soft:rgba(42,120,214,.10);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
+  --good:#006300; --crit:#b42f2f; --band:rgba(42,120,214,.09);
+  --dose:#9a988f;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0d0d0d; --surface:#1a1a19; --field:#121211;
+    --ink:#f0efec; --ink2:#c3c2b7; --muted:#9b998f;
+    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.12);
+    --accent:#3987e5; --accent-ink:#0b0b0b; --accent-soft:rgba(57,135,229,.16);
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+    --good:#0ca30c; --crit:#e66767; --band:rgba(57,135,229,.14);
+    --dose:#6d6b64;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0d0d0d; --surface:#1a1a19; --field:#121211;
+  --ink:#f0efec; --ink2:#c3c2b7; --muted:#9b998f;
+  --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.12);
+  --accent:#3987e5; --accent-ink:#0b0b0b; --accent-soft:rgba(57,135,229,.16);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+  --good:#0ca30c; --crit:#e66767; --band:rgba(57,135,229,.14);
+  --dose:#6d6b64;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-block:14px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+h1,h2,h3{margin:0;font-weight:650;text-wrap:balance}
+h1{font-size:22px;letter-spacing:-.01em}
+h2{font-size:16px}
+.top{max-width:1120px;margin:0 auto 14px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sync{font-size:13px;color:var(--muted)}
+.sync.err{color:var(--crit)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+@media (min-width:920px){
+  .wrap{grid-template-columns:372px minmax(0,1fr);align-items:start}
+}
+@media (min-width:920px) and (min-height:920px){
+  .col.left{position:sticky;top:12px}
+}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}
+.card-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.sub{font-size:13px;color:var(--muted)}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.span2{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld>span{font-size:13px;color:var(--ink2)}
+.fld i{font-style:normal;color:var(--muted)}
+input[type=text],input[type=date],input[type=number],textarea,select{
+  width:100%;min-width:0;font:inherit;font-size:18px;color:var(--ink);background:var(--field);
+  border:1px solid var(--axis);border-radius:8px;padding:10px 12px;min-height:50px;
+}
+input[type=date]{font-size:17px}
+textarea{font-size:16px;min-height:64px;resize:vertical}
+select{font-size:16px;padding:8px 10px;min-height:44px}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sm input[type=date],.sm input[type=text],.sm input[type=number],.sm select{font-size:15px;min-height:40px;padding:6px 10px}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;min-height:52px;padding:0 20px;font-weight:650;font-size:17px;flex:1}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--axis);border-radius:8px;min-height:44px;padding:0 14px;font-size:15px}
+.ghost.danger{color:var(--crit);border-color:var(--crit)}
+.actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:transparent;color:var(--ink);border:1px solid var(--axis);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.chip[aria-pressed=true],.chip.on{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.dose-row{display:grid;gap:10px}
+.msg{min-height:20px;margin:10px 0 0;font-size:14px;color:var(--ink2)}
+.msg.err{color:var(--crit)}
+.msg.ok{color:var(--good)}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--ink2);font-size:14px;min-height:32px;display:flex;align-items:center}
+.chk{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:16px;min-height:44px}
+.chk input{width:22px;height:22px}
+.pred{margin-top:14px;border-top:1px solid var(--grid);padding-top:12px}
+.pred .big{font-size:40px;font-weight:650;line-height:1.05;letter-spacing:-.02em}
+.pred .cap{font-size:13px;color:var(--ink2);margin-top:2px}
+.pred .others{margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:14px;color:var(--ink2)}
+.pred .others b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.pred .hint{color:var(--muted);font-size:14px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;font-size:15px}
+.kv dt{color:var(--ink2)}
+.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.kv dd small{font-weight:400;color:var(--muted)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.filters .dates{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.filters .dates input{width:auto;max-width:158px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.key{width:22px;height:12px;flex:none}
+.chartwrap{position:relative;min-width:0}
+.chartwrap>svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tip{position:absolute;top:8px;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;font-size:13px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.14);z-index:3}
+.tip .th{font-weight:650;margin-bottom:4px}
+.tip .tr{display:flex;gap:8px;align-items:center;margin-top:2px}
+.tip .tr b{font-variant-numeric:tabular-nums}
+.tip .tr span{color:var(--ink2)}
+.empty{padding:28px 8px;text-align:center;color:var(--muted)}
+.tablewrap{overflow-x:auto;margin-inline:-4px;padding-inline:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--ink2);font-size:12px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;background:var(--surface)}
+th:first-child,td:first-child{text-align:left}
+td.note{text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:13px}
+td small{display:block;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+@media (max-width:600px){th,td{padding:8px 5px;font-size:13px}th{font-size:11px;letter-spacing:.02em}.hm{display:none}}
+th.l,td.l{text-align:left}
+tr.sel td{background:var(--accent-soft)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--accent-soft)}
+td .r{width:20px;height:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:12px 0}
+.stat{display:flex;flex-direction:column;min-width:0}
+.stat span{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.stat b{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+.stat.wide{grid-column:1/-1}
+.axis-t{font-size:12px;fill:var(--muted)}
+.grid-l{stroke:var(--grid);stroke-width:1}
+.axis-l{stroke:var(--axis);stroke-width:1}
+.ln{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mk{stroke:var(--surface);stroke-width:4;paint-order:stroke}
+.c1{stroke:var(--s1)} .c2{stroke:var(--s2)} .c3{stroke:var(--s3)} .c4{stroke:var(--s4)}
+.f1{fill:var(--s1)} .f2{fill:var(--s2)} .f3{fill:var(--s3)} .f4{fill:var(--s4)}
+.band{fill:var(--band)}
+.band-t{font-size:11px;fill:var(--muted)}
+.cross{stroke:var(--ink2);stroke-width:1;opacity:.7}
+.dosebar{fill:var(--dose)}
+.pt{fill:var(--ink2);opacity:.75}
+.p-ref{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
+.banner{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.footer-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.anctl{flex-direction:row!important;align-items:center;gap:8px}
+.anctl select{width:auto;max-width:100%}
+#anBody .chartwrap{margin-top:6px}
+.tabs{max-width:860px;margin:0 auto 12px;display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:transparent;color:var(--ink2);border:1px solid var(--axis);border-radius:999px;min-height:40px;padding:0 12px;font-size:13.5px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:650}
+.wrap{max-width:860px!important;grid-template-columns:minmax(0,1fr)!important}
+.col.left{position:static!important}
+.top{max-width:860px!important}
+.setg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+@media (prefers-reduced-motion:no-preference){ .tip{transition:opacity .08s} }
+</style>
+
+<header class="top">
+  <h1>INR Log</h1>
+  <span id="sync" class="sync" role="status">Loading…</span>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" data-tab="add">Add day</button>
+  <button type="button" role="tab" data-tab="chart">Chart</button>
+  <button type="button" role="tab" data-tab="an">Dose/INR</button>
+  <button type="button" role="tab" data-tab="hist">Readings</button>
+  <button type="button" role="tab" data-tab="calib">Calibration</button>
+  <button type="button" role="tab" data-tab="settings">Settings</button>
+</nav>
+<main class="wrap">
+  <div class="col left">
+    <section class="card" data-tab="add" id="add" aria-labelledby="addh">
+      <div class="card-h"><h2 id="addh">Add a day</h2><span id="editBadge" class="badge" hidden></span></div>
+      <div id="roBanner" class="banner" hidden></div>
+      <div class="grid2">
+        <label class="fld span2"><span>Date</span><input id="f-date" type="date"></label>
+      </div>
+      <div class="fld" style="margin-top:12px">
+        <span>Warfarin taken that day (mg)</span>
+        <div class="dose-row">
+          <input id="f-dose" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 3.75">
+          <div class="chips" id="doseChips"></div>
+        </div>
+      </div>
+      <label class="chk" style="margin-top:6px"><input id="f-bac" type="checkbox"> Bactrim taken <span id="bacHint" class="sub"></span></label>
+      <div class="grid2" style="margin-top:6px">
+        <label class="fld"><span>CoaguChek INR <i>(if tested)</i></span><input id="f-cc" type="text" inputmode="decimal" autocomplete="off" placeholder="optional"></label>
+        <label class="fld"><span>Penn lab INR <i>(if any)</i></span><input id="f-penn" type="text" inputmode="decimal" autocomplete="off" placeholder="optional"></label>
+        <label class="fld span2"><span>Corrected INR <i>(only if you have the converted value, not the raw CoaguChek)</i></span><input id="f-corr" type="text" inputmode="decimal" autocomplete="off" placeholder="optional"></label>
+      </div>
+      <div class="pred" id="pred" aria-live="polite"></div>
+      <label class="fld" style="margin-top:12px"><span>Note <i>(optional)</i></span><textarea id="f-note" rows="2" placeholder="dose change, missed dose, travel, strip lot…"></textarea></label>
+      <div class="actions">
+        <button id="btn-save" class="primary" type="button">Save day</button>
+        <button id="btn-clear" class="ghost" type="button">Clear</button>
+        <button id="btn-del" class="ghost danger" type="button" hidden>Delete</button>
+      </div>
+      <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" data-tab="add" id="recent" aria-labelledby="rech">
+      <div class="card-h"><h2 id="rech">Last 5 days</h2><span class="sub">tap a day to edit it</span></div>
+      <div class="tablewrap"><table id="recentT"></table></div>
+      <p class="footer-note" id="recentNote"></p>
+    </section>
+
+    <section class="card" data-tab="add" id="latest" aria-labelledby="lath">
+      <div class="card-h"><h2 id="lath">Latest</h2><span id="latSub" class="sub"></span></div>
+      <dl class="kv" id="latestKv"><dt>Loading</dt><dd>…</dd></dl>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" data-tab="chart" id="chartCard" aria-labelledby="chh">
+      <div class="card-h"><h2 id="chh">INR over time</h2><span id="rangeInfo" class="sub"></span></div>
+      <div class="filters" id="rangeChips"></div>
+      <div class="filters sm"><div class="dates"><label>From <input id="r-from" type="date"></label><label>To <input id="r-to" type="date"></label></div></div>
+      <div class="legend" id="legend"></div>
+      <div class="sub" id="predNote" style="margin-bottom:8px"></div>
+      <div class="chartwrap" id="chartwrap">
+        <svg id="chart" tabindex="0" role="img" aria-label="INR readings over time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div id="dosecap" class="sub" style="margin-top:10px" hidden>Warfarin dose per day (mg)</div>
+      <div class="chartwrap" id="dosewrap" hidden><svg id="dosechart" role="img" aria-label="Warfarin dose per day"></svg></div>
+    </section>
+
+    <section class="card" data-tab="an" id="anCard" aria-labelledby="anh">
+      <div class="card-h"><h2 id="anh">Dose vs INR</h2><span id="anSub" class="sub"></span></div>
+      <div class="filters" id="anViews"></div>
+      <div class="filters" id="anPeriod"></div>
+      <div class="filters sm"><div class="dates"><label>From <input id="an-from" type="date"></label><label>To <input id="an-to" type="date"></label></div>
+        <label class="fld anctl"><span>INR</span><select id="an-scale"><option value="lab">Lab-equivalent (Penn, else corrected, else calibrated CoaguChek)</option><option value="raw">Raw (CoaguChek, else Penn; corrected values left out)</option></select></label></div>
+      <p class="sub" id="anCov"></p>
+      <div id="anBody"></div>
+    </section>
+
+    <section class="card" data-tab="calib" id="calib" aria-labelledby="calh">
+      <div class="card-h"><h2 id="calh">Calibration: CoaguChek to Penn lab</h2><span id="calSub" class="sub"></span></div>
+      <div class="filters" id="winChips"></div>
+      <div class="filters sm"><div class="dates"><label>Window start <input id="w-from" type="date"></label><label>end <input id="w-to" type="date"></label></div></div>
+      <div class="stats" id="stats"></div>
+      <div class="tablewrap"><table id="cmp"></table></div>
+      <p class="footer-note">Bias is mean (Penn minus predicted). A negative bias means the line predicts too high. All lines are scored on the same window pairs.</p>
+      <div class="filters sm" style="margin-top:14px"><label class="fld" style="flex-direction:row;align-items:center;gap:8px"><span>Compare with</span><select id="cmpSel"></select></label></div>
+      <div class="chartwrap" id="scwrap">
+        <svg id="scatter" tabindex="0" role="img" aria-label="Penn lab INR against CoaguChek INR"></svg>
+        <div class="tip" id="scTip" hidden></div>
+      </div>
+      <div class="legend" id="scLegend" style="margin-top:8px"></div>
+      <div class="row-btns"><button id="btn-freeze" class="ghost" type="button">Freeze current fit for travel</button><span id="frzInfo" class="sub" style="align-self:center"></span></div>
+    </section>
+
+    <section class="card" data-tab="hist" id="hist" aria-labelledby="hih">
+      <div class="card-h"><h2 id="hih">Readings</h2><span id="histInfo" class="sub"></span></div>
+      <div class="filters"><button id="btn-doseonly" class="chip" type="button" aria-pressed="false">Only days with an INR</button><button id="btn-csv2" class="chip" type="button">Export all data (CSV)</button><span class="sub expInfo" style="align-self:center"></span></div>
+      <div class="tablewrap"><table id="histT"></table></div>
+      <div class="row-btns"><button id="btn-more" class="ghost" type="button" hidden>Show more</button></div>
+      <div id="csvBox" hidden>
+        <p class="footer-note">The download was blocked in this browser. Copy the text below and paste it into a file named <b>INR_log.csv</b> (or into Numbers or Excel).</p>
+        <textarea id="csvText" readonly rows="6" aria-label="CSV text of all readings" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
+        <div class="row-btns"><button id="btn-csvcopy" class="ghost" type="button">Copy to clipboard</button></div>
+      </div>
+    </section>
+
+    <section class="card" data-tab="settings" id="settings">
+      <details open>
+        <summary style="font-weight:650;color:var(--ink);font-size:16px">Settings and export</summary>
+        <div class="setg sm">
+          <label class="fld"><span>Target band low</span><input id="s-tlow" type="text" inputmode="decimal"></label>
+          <label class="fld"><span>Target band high</span><input id="s-thigh" type="text" inputmode="decimal"></label>
+          <label class="fld"><span>Within ± (INR units)</span><input id="s-tol" type="text" inputmode="decimal"></label>
+          <label class="fld"><span>Deming error ratio</span><input id="s-delta" type="text" inputmode="decimal"></label>
+        </div>
+        <div class="fld" style="margin-top:14px"><span>Bactrim schedule (pre-ticks Bactrim on new days)</span><div class="chips" id="bacSched"></div></div>
+        <div class="row-btns"><button id="btn-csv" class="ghost" type="button">Export all data (CSV)</button><span class="sub expInfo" style="align-self:center"></span></div>
+        <p class="footer-note">The target band is only a shaded reference on the chart. The CSV holds every day in the log, newest first, with the 7-day figures and the predicted Penn value, as a second copy for your own records.</p>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script src="store.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const NS='http://www.w3.org/2000/svg';
+
+/* ---------- reference lines (published or from the workbook); CC-on-Lab lines are inverted to Lab = a + b*CC ---------- */
+const REF=[
+  {id:'xl',  name:'Excel fit (2025)',      a:0.6668,       b:0.5887,        src:'Your Excel workbook'},
+  {id:'xlp', name:'Excel paper line',      a:0.719,        b:0.577,         src:'Your Excel workbook'},
+  {id:'fu',  name:'Fu 2014 (XS Plus)',     a:0.14/1.05,    b:1/1.05,        src:'Fu et al., Biomed J 2014; CC = -0.14 + 1.05 Lab, inverted'},
+  {id:'kim', name:'Kim 2007 (XS)',         a:0.0058/0.9197,b:1/0.9197,      src:'Kim et al., Korean Circ J 2007; CC = -0.0058 + 0.9197 Lab, inverted'},
+  {id:'pmc', name:'PMC6714735 (XS Pro)',   a:0.047/1.118,  b:1/1.118,       src:'Passing-Bablok slope 1.118, intercept -0.047, inverted'}
+];
+const DEF={bacDays:[0,2,4],line:'ols',cmp:'fu',winPreset:'all',winStart:'',winEnd:'',tol:0.5,delta:1,tLow:2.5,tHigh:3.5,
+  frozen:{a:0.5807,b:0.6047,date:'2026-10-25',n:53}};
+
+const AN_DEF={view:'overlay',period:'dose',from:'',to:'',scale:'lab',norm:'pct',shift:3,roll:7,win:7,lag:3,wstart:0,hl:'best',dl:'best',bac:true};
+
+/* ---------- state ---------- */
+const S={rows:[],byDay:new Map(),byDate:new Map(),set:JSON.parse(JSON.stringify(DEF)),ui:loadUI(),
+  db:null,col:null,setDoc:null,canWrite:true,loaded:false,fromRecord:false,dirty:false,histN:25,setTimer:null,write:Promise.resolve()};
+const C={pairs:[],ols:null,lines:[],sel:null};
+
+function loadUI(){
+  const d={range:'6m',from:'',to:'',allDays:true,an:null,show:{penn:true,cc:false,pred:true,avg:false,dose:true}};
+  try{const v=JSON.parse(localStorage.getItem('inrlog.ui')||'null');if(v&&typeof v==='object'){return {...d,...v,show:{...d.show,...(v.show||{})},an:{...AN_DEF,...(v.an||{})}}}}catch(e){}
+  d.an={...AN_DEF};return d;
+}
+function saveUI(){try{localStorage.setItem('inrlog.ui',JSON.stringify(S.ui))}catch(e){}}
+
+/* ---------- helpers ---------- */
+const dn=iso=>{const p=iso.split('-').map(Number);return Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5)};
+const isoOf=n=>new Date(n*864e5).toISOString().slice(0,10);
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const lab=(n,withYear)=>{const d=new Date(n*864e5);return MON[d.getUTCMonth()]+' '+d.getUTCDate()+(withYear?', '+d.getUTCFullYear():'')};
+const fmt=(v,d)=>(v==null||!isFinite(v))?'–':Number(v).toFixed(d==null?1:d);
+const sgn=(v,d)=>{if(v==null||!isFinite(v))return '–';const t=Math.abs(v).toFixed(d==null?2:d);return Number(t)===0?t:(v>0?'+':'−')+t};
+const num=s=>{s=String(s==null?'':s).trim().replace(',','.');if(s==='')return null;const v=Number(s);return isFinite(v)?v:NaN};
+function h(tag,cls,text,attrs){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
+function se(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+const todayDn=()=>dn(todayISO());
+
+/* ---------- statistics ---------- */
+function olsFit(pairs){
+  const n=pairs.length;if(n<3)return null;
+  let sx=0,sy=0;pairs.forEach(p=>{sx+=p.cc;sy+=p.penn});
+  const mx=sx/n,my=sy/n;let sxx=0,syy=0,sxy=0;
+  pairs.forEach(p=>{const dx=p.cc-mx,dy=p.penn-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy});
+  if(sxx===0)return null;
+  const b=sxy/sxx,a=my-b*mx,r=syy>0?sxy/Math.sqrt(sxx*syy):NaN;
+  const sd=Math.sqrt(Math.max(0,(syy-b*sxy)/(n-2)));
+  return {n,mx,my,sxx,syy,sxy,a,b,r,r2:r*r,sd,se:sd/Math.sqrt(sxx)};
+}
+function demingFit(f,d){
+  if(!f||!f.sxy||!(d>0))return null;
+  const t=f.syy-d*f.sxx,b=(t+Math.sqrt(t*t+4*d*f.sxy*f.sxy))/(2*f.sxy);
+  return {a:f.my-b*f.mx,b};
+}
+function lineStats(line,pairs,tol){
+  const n=pairs.length;if(!n||!line.ok)return null;
+  const e=pairs.map(p=>p.penn-(line.a+line.b*p.cc));
+  const m=e.reduce((s,v)=>s+v,0)/n;
+  const sd=n>1?Math.sqrt(e.reduce((s,v)=>s+(v-m)*(v-m),0)/(n-1)):NaN;
+  const rmse=Math.sqrt(e.reduce((s,v)=>s+v*v,0)/n);
+  const w=e.filter(v=>Math.abs(v)<=tol+1e-9).length/n;
+  return {n,bias:m,sd,rmse,within:w};
+}
+
+/* ---------- window and range ---------- */
+function windowBounds(){
+  const t=todayDn(),p=S.set.winPreset;
+  if(p==='12m')return [t-365,Infinity];
+  if(p==='6m')return [t-183,Infinity];
+  if(p==='bactrim'){const r=S.rows.find(x=>x.bactrim);return [r?r.d:-Infinity,Infinity]}
+  if(p==='custom'){return [S.set.winStart?dn(S.set.winStart):-Infinity,S.set.winEnd?dn(S.set.winEnd):Infinity]}
+  return [-Infinity,Infinity];
+}
+function rangeBounds(){
+  const t=todayDn(),u=S.ui;
+  const last=S.rows.length?S.rows[S.rows.length-1].d:t;
+  const to0=Math.max(t,last);
+  if(u.range==='custom'){
+    const f=u.from?dn(u.from):(S.rows.length?S.rows[0].d:t-90),e=u.to?dn(u.to):to0;
+    return [Math.min(f,e),Math.max(f,e)];
+  }
+  if(u.range==='all'){return [S.rows.length?S.rows[0].d:t-90,to0]}
+  const days={'30d':30,'90d':90,'6m':183,'1y':365}[u.range]||90;
+  return [to0-days,to0];
+}
+
+/* ---------- compute everything derived from rows and settings ---------- */
+function recompute(){
+  const rows=S.rows;
+  const [ws,we]=windowBounds();
+  C.pairs=rows.filter(r=>r.cc>0&&r.penn>0&&r.d>=ws&&r.d<=we);
+  C.ols=olsFit(C.pairs);
+  const fz=S.set.frozen||DEF.frozen;
+  C.lines=[
+    {id:'ols',name:'Own OLS (live window)',a:C.ols?C.ols.a:NaN,b:C.ols?C.ols.b:NaN,ok:!!C.ols,src:'Least squares on the window pairs'},
+    {id:'frozen',name:'Frozen fit ('+fz.date+')',a:fz.a,b:fz.b,ok:isFinite(fz.a)&&isFinite(fz.b),src:'Saved with the freeze button, n = '+(fz.n==null?'?':fz.n)}
+  ].concat(REF.map(l=>Object.assign({ok:true},l)));
+  C.sel=C.lines.find(l=>l.id===S.set.line&&l.ok)||C.lines.find(l=>l.ok);
+  S.byDay=new Map();
+  rows.forEach(r=>S.byDay.set(r.d,r));
+  rows.forEach(r=>{r.pred=(r.cc>0&&C.sel)?C.sel.a+C.sel.b*r.cc:null});
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i];let tot=0,n7=0,sum=0,k=0;
+    for(let j=i;j>=0;j--){
+      const q=rows[j];if(q.d<=r.d-7)break;
+      if(q.dose!=null){tot+=q.dose;n7++}
+      if(q.penn>0){sum+=q.penn;k++}else if(q.corr>0){sum+=q.corr;k++}else if(q.pred!=null){sum+=q.pred;k++}
+    }
+    r.n7=n7;r.tot7=n7?tot:null;r.avg7=k?sum/k:null;
+  }
+}
+function predictions(cc){return C.lines.filter(l=>l.ok).map(l=>({line:l,v:l.a+l.b*cc}))}
+
+/* ---------- form ---------- */
+function msg(text,kind){
+  const m=$('msg');m.textContent=text||'';m.className='msg'+(kind?' '+kind:'');
+  clearTimeout(msg.t);if(text&&kind==='ok')msg.t=setTimeout(()=>{if(m.textContent===text)m.textContent=''},7000);
+}
+function setSync(text,err){const s=$('sync');s.textContent=text;s.className='sync'+(err?' err':'')}
+function formDate(){return $('f-date').value}
+function renderPred(){
+  const box=$('pred');box.replaceChildren();
+  const cc=num($('f-cc').value),pn=num($('f-penn').value);
+  if(cc==null||Number.isNaN(cc)||cc<=0){
+    box.appendChild(h('div','hint','If you tested today, type the CoaguChek value to see the predicted lab INR.'));
+    return;
+  }
+  if(!C.sel){box.appendChild(h('div','hint','Not enough Penn pairs yet in the window to fit a line. Pick another window or a reference line.'));return}
+  const preds=predictions(cc),main=preds.find(p=>p.line===C.sel)||preds[0];
+  box.appendChild(h('div','big',fmt(main.v,2)));
+  box.appendChild(h('div','cap','Predicted Penn lab INR · '+main.line.name));
+  if(pn!=null&&!Number.isNaN(pn)&&pn>0)box.appendChild(h('div','cap','Penn entered '+fmt(pn,1)+' · predicted − Penn '+sgn(main.v-pn,2)));
+  const g=h('div','others');
+  preds.filter(p=>p!==main).forEach(p=>{g.appendChild(h('span',null,p.line.name));g.appendChild(h('b',null,fmt(p.v,2)))});
+  box.appendChild(g);
+}
+function renderBadge(){
+  const b=$('editBadge'),d=formDate(),ex=S.byDate.get(d);
+  const del=$('btn-del');
+  if(ex){
+    b.hidden=false;b.textContent=S.fromRecord&&!S.dirty?'Editing saved entry':'Replaces saved entry';
+    del.hidden=!S.canWrite;
+  }else{b.hidden=true;del.hidden=true}
+  if(!del.hidden&&del.dataset.arm){del.textContent='Delete';delete del.dataset.arm}
+}
+function fillFromRecord(r){
+  $('f-date').value=r.date;
+  $('f-cc').value=r.cc!=null?String(r.cc):'';
+  $('f-penn').value=r.penn!=null?String(r.penn):'';
+  $('f-corr').value=r.corr!=null?String(r.corr):'';
+  $('f-dose').value=r.dose!=null?String(r.dose):'';
+  $('f-bac').checked=!!r.bactrim;
+  $('f-note').value=r.note||'';
+  $('bacHint').textContent='';
+  S.fromRecord=true;S.dirty=false;S.hold=false;renderPred();renderBadge();
+}
+function clearForm(keepDate){
+  if(!keepDate)$('f-date').value=todayISO();
+  ['f-cc','f-penn','f-corr','f-dose','f-note'].forEach(i=>{$(i).value=''});
+  $('f-bac').checked=false;S.fromRecord=false;S.dirty=false;S.hold=false;applySchedule();renderPred();renderBadge();
+}
+function applySchedule(){
+  const d=formDate();if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||S.byDate.has(d)){$('bacHint').textContent='';return}
+  const on=(S.set.bacDays||[]).includes(new Date(dn(d)*864e5).getUTCDay());
+  $('f-bac').checked=on;$('bacHint').textContent=on?'(pre-ticked from your schedule)':'';
+}
+function syncFormToDate(){
+  const ex=S.byDate.get(formDate());
+  if(ex&&!S.dirty){fillFromRecord(ex)}
+  else if(!ex&&S.fromRecord){clearForm(true)}
+  else{if(!ex&&!S.dirty)applySchedule();renderPred();renderBadge()}
+}
+function renderDoseChips(){
+  const box=$('doseChips');box.replaceChildren();
+  const t=todayDn(),cnt=new Map();
+  S.rows.forEach(r=>{if(r.dose!=null&&r.d>=t-120)cnt.set(r.dose,(cnt.get(r.dose)||0)+1)});
+  let doses=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]).sort((a,b)=>a-b);
+  if(!doses.length)doses=[2.5,3.75,5];
+  doses.forEach(v=>{
+    const b=h('button','chip',fmt(v,v%1?(v*100%10?2:1):0)+' mg',{type:'button'});
+    b.addEventListener('click',()=>{$('f-dose').value=String(v);S.dirty=true;renderBadge()});
+    box.appendChild(b);
+  });
+}
+function queueWrite(fn){S.write=S.write.then(fn,fn);return S.write}
+async function onSave(){
+  if(!S.col||!S.canWrite){msg('Saving is not available in this view.','err');return}
+  const date=formDate();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){msg('Pick a date.','err');return}
+  const cc=num($('f-cc').value),pn=num($('f-penn').value),dose=num($('f-dose').value),co=num($('f-corr').value);
+  if([cc,pn,dose,co].some(v=>Number.isNaN(v))){msg('Enter numbers like 3.4. A dot or a comma both work.','err');return}
+  if(cc==null&&pn==null&&dose==null&&co==null&&!$('f-bac').checked&&!$('f-note').value.trim()){msg('Enter a dose, an INR, Bactrim or a note.','err');return}
+  if((cc!=null&&(cc<=0||cc>15))||(pn!=null&&(pn<=0||pn>15))||(co!=null&&(co<=0||co>15))){msg('INR must be between 0 and 15.','err');return}
+  if(dose!=null&&(dose<0||dose>40)){msg('Dose must be between 0 and 40 mg.','err');return}
+  const rec={date};
+  if(cc!=null)rec.cc=cc;if(pn!=null)rec.penn=pn;if(co!=null)rec.corr=co;if(dose!=null)rec.dose=dose;
+  if($('f-bac').checked)rec.bactrim=true;
+  const note=$('f-note').value.trim();if(note)rec.note=note;
+  const btn=$('btn-save');btn.disabled=true;setSync('Saving…');
+  try{
+    await queueWrite(()=>S.col.doc(date).set(rec));
+    setSync('Saved');
+    let extra='';
+    if(cc!=null&&C.sel){extra=' Predicted lab '+fmt(C.sel.a+C.sel.b*cc,2)+' ('+C.sel.name+').'}
+    msg('Saved '+lab(dn(date),true)+(dose!=null?' · '+fmt(dose,2)+' mg':'')+'.'+extra,'ok');
+    clearForm(false);S.hold=true;
+  }catch(e){
+    setSync('Not saved',true);msg('Could not save: '+((e&&(e.message||e.code))||'unknown error'),'err');
+  }finally{btn.disabled=false}
+}
+async function onDelete(){
+  const del=$('btn-del'),date=formDate();
+  if(!S.byDate.has(date))return;
+  if(!del.dataset.arm){del.dataset.arm='1';del.textContent='Tap again to delete';setTimeout(()=>{if(del.dataset.arm){delete del.dataset.arm;del.textContent='Delete'}},4000);return}
+  try{await queueWrite(()=>S.col.doc(date).delete());msg('Deleted '+lab(dn(date),true)+'.','ok');clearForm(false)}
+  catch(e){msg('Could not delete: '+((e&&(e.message||e.code))||'unknown error'),'err')}
+}
+
+/* ---------- settings persistence ---------- */
+function saveSettingsSoon(){
+  clearTimeout(S.setTimer);
+  S.setTimer=setTimeout(async()=>{
+    if(!S.setDoc||!S.canWrite)return;
+    try{await queueWrite(()=>S.setDoc.set(JSON.parse(JSON.stringify(S.set))))}catch(e){setSync('Settings not saved',true)}
+  },500);
+}
+function changeSetting(k,v){S.set[k]=v;recompute();renderAll();saveSettingsSoon()}
+
+/* ---------- latest ---------- */
+function renderLatest(){
+  const kv=$('latestKv');kv.replaceChildren();
+  const rows=S.rows;
+  const add=(k,v,sm)=>{kv.appendChild(h('dt',null,k));const d=h('dd',null,v);if(sm){d.appendChild(document.createTextNode(' '));d.appendChild(h('small',null,sm))}kv.appendChild(d)};
+  if(!rows.length){kv.appendChild(h('dt',null,S.loaded?'No readings yet':'Loading'));kv.appendChild(h('dd',null,'–'));$('latSub').textContent='';return}
+  const rev=[...rows].reverse(),t=todayDn(),ago=d=>{const n=t-d;return n<=0?'today':n===1?'yesterday':n+' d ago'};
+  const lastI=rev.find(r=>r.penn>0||r.corr>0||r.cc>0),lastLab=rev.find(r=>r.penn>0);
+  $('latSub').textContent='as of '+lab(t,true);
+  if(lastI){
+    let v,src;
+    if(lastI.penn>0){v=lastI.penn;src='Penn lab'}
+    else if(lastI.corr>0){v=lastI.corr;src='CoaguChek, corrected value entered'}
+    else{v=lastI.pred;src='CoaguChek '+fmt(lastI.cc,1)+' converted'}
+    add('Last INR (lab scale)',fmt(v,2),lab(lastI.d)+' · '+ago(lastI.d));
+    kv.appendChild(h('dt',null,''));kv.appendChild(h('dd',null,null)).appendChild(h('small',null,src));
+  }
+  if(lastLab&&lastLab!==lastI)add('Last Penn lab',fmt(lastLab.penn,1),lab(lastLab.d)+' · '+ago(lastLab.d));
+  const w=rows.filter(r=>r.d>t-7&&r.d<=t&&r.dose!=null);
+  add('Warfarin, last 7 days',w.length?fmt(w.reduce((x,r)=>x+r.dose,0),2)+' mg':'–',w.length+' of 7 days logged');
+  const lastD=rev.find(r=>r.dose!=null);if(lastD)add('Last dose',fmt(lastD.dose,2)+' mg',lab(lastD.d)+(lastD.bactrim?' · Bactrim':''));
+}
+
+/* ---------- last 5 calendar days ---------- */
+function renderRecent(){
+  const t=$('recentT');if(!t)return;t.replaceChildren();
+  const hr=h('tr');[['Day','l'],['Warfarin mg',''],['Bactrim',''],['CoaguChek',''],['Corrected',''],['Penn','']].forEach(([x,c])=>hr.appendChild(h('th',c,x)));
+  const th=h('thead');th.appendChild(hr);t.appendChild(th);
+  const tb=h('tbody'),end=todayDn();let conv=false;
+  for(let d=end;d>end-5;d--){
+    const r=S.byDay.get(d),tr=h('tr',r?'click':null);
+    tr.appendChild(h('td','l',WD[wdOf(d)]+' '+lab(d)));
+    if(!r){tr.appendChild(h('td','empty',S.loaded?'nothing logged':'…',{colspan:'5'}));tb.appendChild(tr);continue}
+    let corr='';if(r.corr>0)corr=fmt(r.corr,2);else if(r.pred!=null){corr=fmt(r.pred,2)+'†';conv=true}
+    [[r.dose!=null?fmt(r.dose,2):'–'],[r.bactrim?'✓':''],[r.cc>0?fmt(r.cc,1):''],[corr],[r.penn>0?fmt(r.penn,1):'']].forEach(([x])=>tr.appendChild(h('td',null,x)));
+    tr.setAttribute('tabindex','0');tr.setAttribute('role','button');tr.setAttribute('aria-label','Edit day '+r.date);
+    const go=()=>{fillFromRecord(r);$('add').scrollIntoView({behavior:'smooth',block:'start'})};
+    tr.addEventListener('click',go);tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  $('recentNote').textContent='Corrected: the value you entered'+(conv?'; † = raw CoaguChek converted with '+(C.sel?C.sel.name:'the selected line'):'')+'.';
+}
+
+/* ---------- axes helpers ---------- */
+function yTicks(y0,y1){
+  const span=y1-y0,step=span<=4?0.5:span<=8?1:2,t=[];
+  for(let v=Math.ceil(y0/step)*step;v<=y1+1e-9;v+=step)t.push(Math.round(v*100)/100);
+  return t;
+}
+function xTicks(from,to,W){
+  const span=to-from,max=Math.max(2,Math.floor((W-50)/64)),out=[];
+  if(span<=70){
+    const steps=[1,2,7,14],st=steps.find(s=>span/s<=max)||14;
+    for(let d=from;d<=to;d+=st)out.push({n:d,t:lab(d)});
+    return out;
+  }
+  const f=new Date(from*864e5),ms=[1,2,3,6,12],mspan=span/30.44,st=ms.find(s=>mspan/s<=max)||12;
+  let y=f.getUTCFullYear(),m=f.getUTCMonth();if(Date.UTC(y,m,1)/864e5<from)m++;
+  let first=true;
+  for(;;){
+    const yy=y+Math.floor(m/12),mm=((m%12)+12)%12,n=Math.round(Date.UTC(yy,mm,1)/864e5);
+    if(n>to)break;
+    out.push({n,t:MON[mm]+(first||mm===0?' ’'+String(yy).slice(2):'')});first=false;m+=st;
+  }
+  return out;
+}
+
+/* ---------- main chart ---------- */
+const SERIES=[
+  {key:'penn',cls:'1',name:()=> 'Penn lab',val:r=>r.penn>0?r.penn:null,mark:'circle',dash:false},
+  {key:'cc',cls:'2',name:()=> 'CoaguChek',val:r=>r.cc>0?r.cc:null,mark:'diamond',dash:false},
+  {key:'pred',cls:'3',name:()=> 'Lab-equivalent',val:r=>r.pred!=null?r.pred:(r.corr>0?r.corr:null),mark:null,dash:true},
+  {key:'avg',cls:'4',name:()=> 'Average, 7 days',val:r=>r.avg7,mark:null,dash:false}
+];
+let chartState=null;
+function renderLegend(){
+  const box=$('legend');box.replaceChildren();
+  SERIES.forEach(s=>{
+    const b=h('button','chip',null,{type:'button','aria-pressed':String(!!S.ui.show[s.key])});
+    const k=se('svg',{class:'key',viewBox:'0 0 22 12','aria-hidden':'true'});
+    se('line',{x1:1,x2:21,y1:6,y2:6,class:'ln c'+s.cls,'stroke-dasharray':s.dash?'5 3':'0'},k);
+    if(s.mark==='circle')se('circle',{cx:11,cy:6,r:4,class:'f'+s.cls},k);
+    if(s.mark==='diamond')se('path',{d:'M11 1.5 L15.5 6 L11 10.5 L6.5 6 Z',class:'f'+s.cls},k);
+    b.appendChild(k);b.appendChild(document.createTextNode(s.name()));
+    b.addEventListener('click',()=>{S.ui.show[s.key]=!S.ui.show[s.key];saveUI();renderLegend();drawMain()});
+    box.appendChild(b);
+  });
+  const d=h('button','chip','Dose bars',{type:'button','aria-pressed':String(!!S.ui.show.dose)});
+  d.addEventListener('click',()=>{S.ui.show.dose=!S.ui.show.dose;saveUI();renderLegend();drawMain()});
+  box.appendChild(d);
+  $('predNote').textContent=(C.sel?'Lab-equivalent = CoaguChek converted with '+C.sel.name+' (change it under Calibration), or a corrected INR you entered. ':'')+(isFinite(S.set.tLow)&&isFinite(S.set.tHigh)&&S.set.tHigh>S.set.tLow?'Shaded band: '+fmt(S.set.tLow,1)+'–'+fmt(S.set.tHigh,1)+' (edit in Settings).':'');
+}
+function renderRangeChips(){
+  const box=$('rangeChips');box.replaceChildren();
+  [['30d','30 days'],['90d','90 days'],['6m','6 months'],['1y','1 year'],['all','All'],['custom','Custom']].forEach(([k,t])=>{
+    const b=h('button','chip',t,{type:'button','aria-pressed':String(S.ui.range===k)});
+    b.addEventListener('click',()=>{
+      if(k==='custom'&&!S.ui.from){const [f,e]=rangeBounds();S.ui.from=isoOf(f);S.ui.to=isoOf(e)}
+      S.ui.range=k;saveUI();renderRangeChips();syncRangeInputs();drawMain();renderHist();
+    });
+    box.appendChild(b);
+  });
+}
+function syncRangeInputs(){const [f,e]=rangeBounds();$('r-from').value=isoOf(f);$('r-to').value=isoOf(e)}
+function drawMain(){
+  const wrap=$('chartwrap'),svg=$('chart');
+  const [from,to]=rangeBounds();
+  const vis=S.rows.filter(r=>r.d>=from&&r.d<=to);
+  $('rangeInfo').textContent=lab(from,true)+' – '+lab(to,true)+' · '+vis.length+' readings';
+  const W=Math.max(280,wrap.clientWidth||320),H=Math.round(Math.min(380,Math.max(240,W*0.56)));
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width',W);svg.setAttribute('height',H);svg.replaceChildren();
+  chartState=null;$('tip').hidden=true;
+  const m={l:34,r:10,t:10,b:24},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const shown=SERIES.filter(s=>S.ui.show[s.key]);
+  const pts={};shown.forEach(s=>{pts[s.key]=vis.map(r=>({r,d:r.d,v:s.val(r)})).filter(p=>p.v!=null)});
+  const all=[];shown.forEach(s=>pts[s.key].forEach(p=>all.push(p.v)));
+  if(!S.loaded){se('text',{x:W/2,y:H/2,'text-anchor':'middle',class:'axis-t'},svg,'Loading readings…');drawDose(from,to,m,W,[]);return}
+  if(!all.length){se('text',{x:W/2,y:H/2,'text-anchor':'middle',class:'axis-t'},svg,S.rows.length?'No readings in this range for the selected series.':'No readings yet. Add the first one above.');drawDose(from,to,m,W,vis);return}
+  const tl=S.set.tLow,th=S.set.tHigh,bandOk=isFinite(tl)&&isFinite(th)&&th>tl;
+  let lo=Math.min(...all),hi=Math.max(...all);if(bandOk){lo=Math.min(lo,tl);hi=Math.max(hi,th)}
+  const y0=Math.max(0,Math.floor((lo-0.25)*2)/2),y1=Math.ceil((hi+0.25)*2)/2;
+  const X=n=>m.l+(n-from)/Math.max(1,to-from)*pw,Y=v=>H-m.b-(v-y0)/(y1-y0)*ph;
+  if(bandOk){
+    se('rect',{x:m.l,y:Y(th),width:pw,height:Y(tl)-Y(th),class:'band'},svg);
+  }
+  yTicks(y0,y1).forEach(v=>{
+    se('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),class:'grid-l'},svg);
+    se('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',class:'axis-t'},svg,fmt(v,1));
+  });
+  se('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,class:'axis-l'},svg);
+  xTicks(from,to,W).forEach(t=>{
+    if(t.n<from||t.n>to)return;
+    se('line',{x1:X(t.n),x2:X(t.n),y1:H-m.b,y2:H-m.b+4,class:'axis-l'},svg);
+    se('text',{x:X(t.n),y:H-6,'text-anchor':'middle',class:'axis-t'},svg,t.t);
+  });
+  const dense=vis.length>pw/6,rad=dense?2.6:4;
+  [...shown].reverse().forEach(s=>{
+    const p=pts[s.key];if(!p.length)return;
+    if(p.length>1)se('path',{d:p.map((q,i)=>(i?'L':'M')+X(q.d).toFixed(1)+' '+Y(q.v).toFixed(1)).join(' '),class:'ln c'+s.cls,'stroke-dasharray':s.dash?'6 4':'0'},svg);
+    if(s.mark){
+      p.forEach(q=>{
+        if(s.mark==='circle')se('circle',{cx:X(q.d),cy:Y(q.v),r:rad,class:'mk f'+s.cls},svg);
+        else{const x=X(q.d),y=Y(q.v),k=rad*1.25;se('path',{d:'M'+x+' '+(y-k)+' L'+(x+k)+' '+y+' L'+x+' '+(y+k)+' L'+(x-k)+' '+y+' Z',class:'mk f'+s.cls},svg)}
+      });
+    }
+  });
+  const cross=se('line',{y1:m.t,y2:H-m.b,class:'cross',visibility:'hidden'},svg);
+  const days=[...new Set([].concat(...shown.map(s=>pts[s.key].map(p=>p.d))))].sort((a,b)=>a-b);
+  chartState={W,H,m,X,Y,days,cross,shown,wrap,from,to};
+  const ov=se('rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'transparent'},svg);
+  const near=px=>{const n=from+(px-m.l)/pw*(to-from);let best=days[0],bd=Infinity;days.forEach(d=>{const dd=Math.abs(d-n);if(dd<bd){bd=dd;best=d}});return best};
+  const at=e=>{const r=svg.getBoundingClientRect();return (e.clientX-r.left)*(W/r.width)};
+  ov.addEventListener('pointermove',e=>showTip(near(at(e))));
+  ov.addEventListener('pointerdown',e=>showTip(near(at(e))));
+  ov.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip()});
+  svg.onkeydown=e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'&&e.key!=='Escape')return;
+    e.preventDefault();if(e.key==='Escape'){hideTip();return}
+    const cur=chartState.cur,i=cur==null?days.length-1:days.indexOf(cur);
+    const nx=Math.min(days.length-1,Math.max(0,i+(e.key==='ArrowRight'?1:-1)));showTip(days[nx]);
+  };
+  svg.setAttribute('aria-label','INR readings from '+lab(from,true)+' to '+lab(to,true)+'. '+vis.length+' readings. Use left and right arrow keys to step through dates; the table below lists every value.');
+  drawDose(from,to,m,W,vis);
+}
+function hideTip(){$('tip').hidden=true;if(chartState){chartState.cross.setAttribute('visibility','hidden');chartState.cur=null}}
+function showTip(d){
+  const cs=chartState;if(!cs)return;
+  const r=S.byDay.get(d);if(!r)return;
+  cs.cur=d;cs.cross.setAttribute('x1',cs.X(d));cs.cross.setAttribute('x2',cs.X(d));cs.cross.setAttribute('visibility','visible');
+  const tip=$('tip');tip.replaceChildren();
+  tip.appendChild(h('div','th',lab(d,true)+(r.bactrim?' · Bactrim':'')));
+  cs.shown.forEach(s=>{
+    const v=s.val(r);if(v==null)return;
+    const row=h('div','tr');
+    const k=se('svg',{class:'key',viewBox:'0 0 22 12','aria-hidden':'true',width:22,height:12});
+    se('line',{x1:1,x2:21,y1:6,y2:6,class:'ln c'+s.cls,'stroke-dasharray':s.dash?'5 3':'0'},k);
+    row.appendChild(k);row.appendChild(h('b',null,fmt(v,s.key==='penn'||s.key==='cc'?1:2)));row.appendChild(h('span',null,s.key==='pred'?(r.pred!=null?'Predicted Penn':'Corrected INR'):s.name()));
+    tip.appendChild(row);
+  });
+  if(r.dose!=null){const row=h('div','tr');row.appendChild(h('b',null,fmt(r.dose,2)+' mg'));row.appendChild(h('span',null,'warfarin'));tip.appendChild(row)}
+  if(r.tot7!=null){const row=h('div','tr');row.appendChild(h('b',null,fmt(r.tot7,2)+' mg'));row.appendChild(h('span',null,'7-day total'));tip.appendChild(row)}
+  tip.hidden=false;
+  const wr=cs.wrap.getBoundingClientRect(),px=cs.X(d)*(wr.width/cs.W),tw=tip.offsetWidth;
+  tip.style.left=Math.max(4,Math.min(wr.width-tw-4,px-tw/2))+'px';
+}
+function drawDose(from,to,m,W,vis){
+  const wrap=$('dosewrap'),svg=$('dosechart'),cap=$('dosecap');
+  const bars=vis.filter(r=>r.dose!=null);
+  const on=S.ui.show.dose&&S.loaded&&bars.length>0;
+  wrap.hidden=!on;cap.hidden=!on;svg.replaceChildren();
+  if(!on)return;
+  const H=96,mm={l:m.l,r:m.r,t:6,b:20},pw=W-mm.l-mm.r,ph=H-mm.t-mm.b;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width',W);svg.setAttribute('height',H);
+  const mx=Math.max(...bars.map(r=>r.dose),1),top=Math.ceil(mx);
+  const X=n=>mm.l+(n-from)/Math.max(1,to-from)*pw,Y=v=>H-mm.b-v/top*ph;
+  [0,top].forEach(v=>{se('line',{x1:mm.l,x2:W-mm.r,y1:Y(v),y2:Y(v),class:v===0?'axis-l':'grid-l'},svg);se('text',{x:mm.l-6,y:Y(v)+4,'text-anchor':'end',class:'axis-t'},svg,String(v))});
+  const slot=pw/Math.max(1,to-from),bw=Math.max(1.5,Math.min(24,slot-2));
+  bars.forEach(r=>{
+    const x=X(r.d)-bw/2,y=Y(r.dose),bh=Math.max(1,H-mm.b-y),rr=Math.min(4,bw/2,bh);
+    const d=bw>=6?'M'+x+' '+(H-mm.b)+' V'+(y+rr)+' Q'+x+' '+y+' '+(x+rr)+' '+y+' H'+(x+bw-rr)+' Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+rr)+' V'+(H-mm.b)+' Z':'M'+x+' '+(H-mm.b)+' V'+y+' H'+(x+bw)+' V'+(H-mm.b)+' Z';
+    const p=se('path',{d,class:'dosebar'},svg);
+    const t=se('title',null,p,lab(r.d,true)+': '+fmt(r.dose,2)+' mg');
+  });
+  xTicks(from,to,W).forEach(t=>{if(t.n>=from&&t.n<=to)se('text',{x:X(t.n),y:H-5,'text-anchor':'middle',class:'axis-t'},svg,t.t)});
+}
+
+/* ---------- calibration ---------- */
+function renderWinChips(){
+  const box=$('winChips');box.replaceChildren();
+  const opts=[['all','All pairs'],['12m','Last 12 months'],['6m','Last 6 months']];
+  if(S.rows.some(r=>r.bactrim))opts.push(['bactrim','Since Bactrim start']);
+  opts.push(['custom','Custom']);
+  opts.forEach(([k,t])=>{
+    const b=h('button','chip',t,{type:'button','aria-pressed':String(S.set.winPreset===k)});
+    b.addEventListener('click',()=>{
+      if(k==='custom'&&!S.set.winStart){S.set.winStart=S.rows.length?S.rows[0].date:todayISO();S.set.winEnd=todayISO()}
+      changeSetting('winPreset',k);
+    });
+    box.appendChild(b);
+  });
+  const [ws,we]=windowBounds();
+  $('w-from').value=isFinite(ws)?isoOf(ws):(S.rows.length?S.rows[0].date:'');
+  $('w-to').value=isFinite(we)?isoOf(we):todayISO();
+}
+function renderStats(){
+  const box=$('stats');box.replaceChildren();
+  const f=C.ols,add=(k,v,wide)=>{const s=h('div','stat'+(wide?' wide':''));s.appendChild(h('span',null,k));s.appendChild(h('b',null,v));box.appendChild(s)};
+  const n=C.pairs.length;
+  $('calSub').textContent=n+' pairs in window';
+  if(!f){add('Pairs in window',String(n));add('Fit','needs at least 3 pairs',true);return}
+  add('Pairs in window',String(n));
+  add('R² (r)',fmt(f.r2,3)+' ('+fmt(f.r,3)+')');
+  add('Residual SD',fmt(f.sd,3)+' INR');
+  add('SE of slope',fmt(f.se,3));
+  add('Penn = a + b × CoaguChek',fmt(f.a,3)+' + '+fmt(f.b,3)+' × CC',true);
+  const dm=demingFit(f,S.set.delta);
+  if(dm)add('Deming (ratio '+fmt(S.set.delta,2)+')',fmt(dm.a,3)+' + '+fmt(dm.b,3)+' × CC',true);
+}
+function renderCmp(){
+  const t=$('cmp');t.replaceChildren();
+  const hr=h('tr');
+  [['Use','l'],['Line (Lab = a + b·CC)','l'],['Bias',''],['SD','hm'],['RMSE',''],['Within ±'+fmt(S.set.tol,2),'']].forEach(([x,c])=>hr.appendChild(h('th',c,x)));
+  const th=h('thead');th.appendChild(hr);t.appendChild(th);
+  const tb=h('tbody');
+  const rowFor=(line,radio)=>{
+    const st=lineStats(line,C.pairs,S.set.tol),tr=h('tr',C.sel===line?'sel':'');
+    const c0=h('td','l');
+    if(radio){
+      const r=h('input','r',null,{type:'radio',name:'selLine','aria-label':'Use '+line.name+' for predictions'});
+      r.checked=C.sel===line;r.disabled=!line.ok;
+      r.addEventListener('change',()=>changeSetting('line',line.id));c0.appendChild(r);
+    }
+    tr.appendChild(c0);
+    const nc=h('td','l',line.name);nc.appendChild(h('small',null,line.ok?fmt(line.a,3)+' + '+fmt(line.b,3)+' × CC':'needs at least 3 pairs'));tr.appendChild(nc);
+    tr.appendChild(h('td',null,st?sgn(st.bias,2):'–'));tr.appendChild(h('td','hm',st?fmt(st.sd,3):'–'));tr.appendChild(h('td',null,st?fmt(st.rmse,3):'–'));tr.appendChild(h('td',null,st?Math.round(st.within*100)+'%':'–'));
+    tb.appendChild(tr);
+  };
+  rowFor({name:'CoaguChek as is (Lab = CC)',a:0,b:1,ok:true},false);
+  C.lines.forEach(l=>rowFor(l,true));
+  t.appendChild(tb);
+  const sel=$('cmpSel');sel.replaceChildren();
+  sel.appendChild(h('option',null,'None',{value:'none'}));
+  C.lines.forEach(l=>{if(l.ok){const o=h('option',null,l.name,{value:l.id});sel.appendChild(o)}});
+  sel.value=C.lines.some(l=>l.id===S.set.cmp&&l.ok)?S.set.cmp:'none';
+  const fz=S.set.frozen||DEF.frozen;
+  $('frzInfo').textContent='Frozen: '+fmt(fz.a,3)+' + '+fmt(fz.b,3)+' × CC, saved '+fz.date+(fz.n!=null?' (n = '+fz.n+')':'');
+  $('btn-freeze').disabled=!C.ols||!S.canWrite;
+}
+let scState=null;
+function drawScatter(){
+  const wrap=$('scwrap'),svg=$('scatter');
+  const W=Math.max(280,wrap.clientWidth||320),H=Math.round(Math.min(420,Math.max(260,W*0.7)));
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width',W);svg.setAttribute('height',H);svg.replaceChildren();
+  scState=null;$('scTip').hidden=true;
+  const lg=$('scLegend');lg.replaceChildren();
+  if(!C.pairs.length){se('text',{x:W/2,y:H/2,'text-anchor':'middle',class:'axis-t'},svg,S.loaded?'No pairs in this window.':'Loading…');return}
+  const m={l:34,r:12,t:10,b:34},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const xs=C.pairs.map(p=>p.cc),ys=C.pairs.map(p=>p.penn);
+  const lo=Math.max(0,Math.floor((Math.min(...xs,...ys)-0.25)*2)/2),hi=Math.ceil((Math.max(...xs,...ys)+0.25)*2)/2;
+  const X=v=>m.l+(v-lo)/(hi-lo)*pw,Y=v=>H-m.b-(v-lo)/(hi-lo)*ph;
+  yTicks(lo,hi).forEach(v=>{
+    se('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),class:'grid-l'},svg);se('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',class:'axis-t'},svg,fmt(v,1));
+    se('text',{x:X(v),y:H-m.b+16,'text-anchor':'middle',class:'axis-t'},svg,fmt(v,1));
+  });
+  se('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,class:'axis-l'},svg);
+  se('text',{x:m.l+pw/2,y:H-4,'text-anchor':'middle',class:'axis-t'},svg,'CoaguChek INR');
+  se('text',{x:10,y:m.t+ph/2,'text-anchor':'middle',class:'axis-t',transform:'rotate(-90 10 '+(m.t+ph/2)+')'},svg,'Penn lab INR');
+  const seg=(a,b,cls,extra)=>{
+    const x0=lo,x1=hi,pts=[[x0,a+b*x0],[x1,a+b*x1]].map(p=>[Math.max(lo,Math.min(hi,p[0])),Math.max(lo,Math.min(hi,p[1]))]);
+    return se('path',Object.assign({d:'M'+X(pts[0][0])+' '+Y(pts[0][1])+' L'+X(pts[1][0])+' '+Y(pts[1][1]),class:cls},extra||{}),svg);
+  };
+  seg(0,1,'p-ref');
+  const cmpLine=C.lines.find(l=>l.id===S.set.cmp&&l.ok&&l!==C.sel);
+  if(cmpLine)seg(cmpLine.a,cmpLine.b,'ln c2');
+  if(C.sel)seg(C.sel.a,C.sel.b,'ln c1');
+  C.pairs.forEach(p=>se('circle',{cx:X(p.cc),cy:Y(p.penn),r:4,class:'mk pt'},svg));
+  const key=(cls,dash,text)=>{const b=h('span','chip on',null);b.style.cursor='default';const k=se('svg',{class:'key',viewBox:'0 0 22 12','aria-hidden':'true'});
+    if(cls==='pt')se('circle',{cx:11,cy:6,r:4,class:'pt'},k);else se('line',{x1:1,x2:21,y1:6,y2:6,class:dash?'p-ref':'ln '+cls},k);b.appendChild(k);b.appendChild(document.createTextNode(text));lg.appendChild(b)};
+  key('pt',false,'Pairs ('+C.pairs.length+')');key('c0',true,'Lab = CoaguChek');
+  if(C.sel)key('c1',false,C.sel.name+' (used)');
+  if(cmpLine)key('c2',false,cmpLine.name);
+  scState={X,Y,W,wrap};
+  const ov=se('rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'transparent'},svg);
+  const pick=e=>{
+    const r=svg.getBoundingClientRect(),k=W/r.width,px=(e.clientX-r.left)*k,py=(e.clientY-r.top)*(H/r.height);
+    let best=null,bd=Infinity;C.pairs.forEach(p=>{const d=Math.hypot(X(p.cc)-px,Y(p.penn)-py);if(d<bd){bd=d;best=p}});
+    const tip=$('scTip');
+    if(!best||bd>36){tip.hidden=true;return}
+    tip.replaceChildren();tip.appendChild(h('div','th',lab(best.d,true)));
+    let r1=h('div','tr');r1.appendChild(h('b',null,fmt(best.cc,1)));r1.appendChild(h('span',null,'CoaguChek'));tip.appendChild(r1);
+    r1=h('div','tr');r1.appendChild(h('b',null,fmt(best.penn,1)));r1.appendChild(h('span',null,'Penn lab'));tip.appendChild(r1);
+    if(C.sel){const pv=C.sel.a+C.sel.b*best.cc;r1=h('div','tr');r1.appendChild(h('b',null,fmt(pv,2)));r1.appendChild(h('span',null,'predicted · error '+sgn(best.penn-pv,2)));tip.appendChild(r1)}
+    tip.hidden=false;const wr=wrap.getBoundingClientRect(),tw=tip.offsetWidth,cx=X(best.cc)*(wr.width/W);
+    tip.style.left=Math.max(4,Math.min(wr.width-tw-4,cx-tw/2))+'px';
+  };
+  ov.addEventListener('pointermove',pick);ov.addEventListener('pointerdown',pick);
+  ov.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')$('scTip').hidden=true});
+  svg.setAttribute('aria-label','Scatter of '+C.pairs.length+' pairs, Penn lab INR against CoaguChek INR, with the selected calibration line and the Lab = CoaguChek reference.');
+}
+
+/* ---------- history table ---------- */
+function renderHist(){
+  const t=$('histT');t.replaceChildren();
+  const [from,to]=rangeBounds();
+  const all=S.rows.filter(r=>r.d>=from&&r.d<=to);
+  const rows=(S.ui.allDays?all:all.filter(r=>r.cc>0||r.penn>0)).reverse();
+  $('histInfo').textContent=rows.length+' days listed · '+lab(from,true)+' – '+lab(to,true)+(rows.some(r=>r.cc==null&&r.corr>0)?' · * CoaguChek value you entered already corrected':'');
+  $('btn-doseonly').setAttribute('aria-pressed',String(!S.ui.allDays));
+  const heads=[['Date','l',''],['CoaguChek','',''],['Penn','',''],['Lab-scale INR','',''],['Dose mg','',''],['7-day mg','','hm'],['Avg 7 d','',''],['Bac','','hm'],['Note','l','hm']];
+  const hr=h('tr');heads.forEach(x=>hr.appendChild(h('th',(x[1]+' '+x[2]).trim(),x[0])));
+  const th=h('thead');th.appendChild(hr);t.appendChild(th);
+  const tb=h('tbody');
+  if(!rows.length){const tr=h('tr');tr.appendChild(h('td','empty',S.loaded?'No readings in this range.':'Loading readings…',{colspan:'9'}));tb.appendChild(tr)}
+  rows.slice(0,S.histN).forEach(r=>{
+    const tr=h('tr','click',null,{tabindex:'0',role:'button','aria-label':'Edit day '+r.date});
+    const labv=r.penn>0?r.penn:r.corr>0?r.corr:r.pred;
+    const cells=[[r.date,'l'],[r.cc>0?fmt(r.cc,1):r.corr>0?fmt(r.corr,2)+'*':'',''],[r.penn>0?fmt(r.penn,1):'',''],[labv!=null?fmt(labv,2):'',''],[r.dose!=null?fmt(r.dose,2):'',''],
+      [r.tot7!=null?fmt(r.tot7,2):'','hm'],[r.avg7!=null?fmt(r.avg7,2):'',''],[r.bactrim?'✓':'','hm'],[r.note||'','note hm']];
+    cells.forEach(c=>tr.appendChild(h('td',c[1],c[0])));
+    const go=()=>{fillFromRecord(r);showTab('add',false);$('add').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('f-cc').focus({preventScroll:true}),350)};
+    tr.addEventListener('click',go);tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  const more=$('btn-more');more.hidden=rows.length<=S.histN;more.textContent='Show '+Math.min(25,rows.length-S.histN)+' more';
+}
+
+/* ---------- settings inputs ---------- */
+function renderSettingsInputs(){
+  const set=(id,v)=>{const el=$(id);if(document.activeElement!==el)el.value=v==null?'':String(v)};
+  set('s-tlow',S.set.tLow);set('s-thigh',S.set.tHigh);set('s-tol',S.set.tol);set('s-delta',S.set.delta);
+  const bs=$('bacSched');bs.replaceChildren();const days=S.set.bacDays||[];
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((t,k)=>{const b=h('button','chip',t,{type:'button','aria-pressed':String(days.includes(k))});
+    b.addEventListener('click',()=>{const cur=new Set(S.set.bacDays||[]);cur.has(k)?cur.delete(k):cur.add(k);changeSetting('bacDays',[...cur].sort());if(!S.fromRecord&&!S.dirty)applySchedule()});bs.appendChild(b)});
+}
+function bindNum(id,key,min,max){
+  $(id).addEventListener('change',()=>{const v=num($(id).value);if(v==null||Number.isNaN(v)||v<min||v>max){renderSettingsInputs();return}changeSetting(key,v)});
+}
+
+/* ---------- CSV ---------- */
+function csvText(){
+  const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';
+  const lines=['Date,CoaguChek,Penn,Corrected_INR,Warfarin_mg,Total7_mg,N7,AvgINR7,Predicted_Penn,Line_used,Bactrim,Note'];
+  const line=C.sel?C.sel.name:'';
+  S.rows.slice().reverse().forEach(r=>lines.push([r.date,r.cc>0?r.cc:'',r.penn>0?r.penn:'',r.corr>0?r.corr:'',r.dose!=null?r.dose:'',r.tot7!=null?r.tot7.toFixed(2):'',r.n7,r.avg7!=null?r.avg7.toFixed(3):'',r.pred!=null?r.pred.toFixed(3):'',q(line),r.bactrim?1:'',q(r.note)].join(',')));
+  return lines.join('\n')+'\n';
+}
+function expMsg(t,kind){document.querySelectorAll('.expInfo').forEach(e=>{e.textContent=t||'';e.style.color=kind==='err'?'var(--crit)':kind==='ok'?'var(--good)':''})}
+function showCsvFallback(text){const box=$('csvBox');$('csvText').value=text;box.hidden=false;box.scrollIntoView({block:'nearest'})}
+async function exportCsv(){
+  if(!S.rows.length){expMsg('Nothing to export yet.','err');return}
+  const text=csvText(),n=S.rows.length;
+  let dl=null;try{dl=await window.claude.use('downloads')}catch(e){dl=null}
+  if(!dl){expMsg('Download unavailable here.','err');showCsvFallback(text);return}
+  try{await dl.save({filename:'INR_log_'+todayISO()+'.csv',data:text});expMsg('CSV ready · '+n+' days.','ok');$('csvBox').hidden=true}
+  catch(e){if(e&&e.code==='declined'){expMsg('Download cancelled.')}else{expMsg('Download failed.','err');showCsvFallback(text)}}
+}
+async function copyCsv(){
+  const t=$('csvText');t.focus();t.select();
+  try{await navigator.clipboard.writeText(t.value);expMsg('Copied.','ok')}
+  catch(e){try{document.execCommand('copy');expMsg('Copied.','ok')}catch(_){expMsg('Select the text and copy it manually.','err')}}
+}
+
+/* ---------- dose vs INR analysis ----------
+   Everything here works on a daily grid. dose[i] is the warfarin taken on day i (null = not logged),
+   inr[i] the INR that day on the chosen scale, bac[i] 1 if Bactrim was taken. Any calculation that needs a
+   day with no logged dose is skipped rather than guessed. */
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const wdOf=n=>new Date(n*864e5).getUTCDay();
+const PAD=60,TAIL=15,KMAX=44,HL=[1,1.5,2,2.5,3,3.5,4,5,6,7,8,10],DL=[1,2,3,4,5];
+function inrVal(r,scale){
+  if(scale==='raw'){if(r.cc>0)return {v:r.cc,s:'cc'};if(r.penn>0)return {v:r.penn,s:'penn'};return null}
+  if(r.penn>0)return {v:r.penn,s:'penn'};if(r.corr>0)return {v:r.corr,s:'corr'};if(r.pred!=null)return {v:r.pred,s:'cc'};return null;
+}
+function anBounds(){
+  const a=S.ui.an,t=todayDn();
+  const fd=S.rows.find(r=>r.dose!=null),fb=S.rows.find(r=>r.bactrim);
+  const last=S.rows.length?S.rows[S.rows.length-1].d:t,end=Math.max(t,last);
+  if(a.period==='custom'&&a.from){const f=dn(a.from),e=a.to?dn(a.to):end;return [Math.min(f,e),Math.max(f,e)]}
+  if(a.period==='bactrim'&&fb)return [fb.d,end];
+  if(a.period==='90d')return [end-90,end];
+  if(a.period==='all')return [S.rows.length?S.rows[0].d:end-90,end];
+  return [fd?fd.d:end-90,end];
+}
+function anData(){
+  const a=S.ui.an,[from,to]=anBounds(),base=from-PAD,N=to-base+1+TAIL;
+  const dose=new Array(N).fill(null),inr=new Array(N).fill(null),src=new Array(N).fill(null),bac=new Array(N).fill(0);
+  S.rows.forEach(r=>{const i=r.d-base;if(i<0||i>=N)return;if(r.dose!=null)dose[i]=r.dose;if(r.bactrim)bac[i]=1;
+    const v=inrVal(r,a.scale);if(v){inr[i]=v.v;src[i]=v.s}});
+  return {from,to,base,N,dose,inr,src,bac,i0:PAD,i1:to-base};
+}
+function rollMean(D,i,R){if(i-R+1<0)return null;let s=0;for(let j=i-R+1;j<=i;j++){const v=D.dose[j];if(v==null)return null;s+=v}return s/R}
+function corr(x,y){
+  const n=x.length;if(n<3)return null;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;
+  let sxx=0,syy=0,sxy=0;for(let i=0;i<n;i++){const p=x[i]-mx,q=y[i]-my;sxx+=p*p;syy+=q*q;sxy+=p*q}
+  if(!sxx||!syy)return null;return {r:sxy/Math.sqrt(sxx*syy),b:sxy/sxx,a:my-sxy/sxx*mx,n};
+}
+function olsMulti(X,y){
+  const p=X[0].length,A=[...Array(p)].map(()=>new Array(p+1).fill(0));
+  for(let r=0;r<X.length;r++)for(let i=0;i<p;i++){for(let j=0;j<p;j++)A[i][j]+=X[r][i]*X[r][j];A[i][p]+=X[r][i]*y[r]}
+  for(let c=0;c<p;c++){
+    let pv=c;for(let r=c+1;r<p;r++)if(Math.abs(A[r][c])>Math.abs(A[pv][c]))pv=r;
+    if(Math.abs(A[pv][c])<1e-9)return null;[A[c],A[pv]]=[A[pv],A[c]];
+    for(let r=0;r<p;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<=p;k++)A[r][k]-=f*A[c][k]}
+  }
+  const beta=A.map((row,i)=>row[p]/row[i]);
+  const my=y.reduce((s,v)=>s+v,0)/y.length;let sse=0,sst=0;
+  X.forEach((x,r)=>{const f=x.reduce((s,v,i)=>s+v*beta[i],0);sse+=(y[r]-f)**2;sst+=(y[r]-my)**2});
+  return {beta,rmse:Math.sqrt(sse/y.length),r2:sst?1-sse/sst:NaN,n:y.length};
+}
+function feat(D,i,hl,d){
+  const K=Math.min(KMAX,d+Math.ceil(4*hl));let sw=0,se_=0,sb=0;
+  for(let j=d;j<=K;j++){if(i-j<0)return null;const v=D.dose[i-j];if(v==null)return null;const w=Math.pow(2,-(j-d)/hl);sw+=w;se_+=w*v;sb+=w*D.bac[i-j]}
+  return {E:se_/sw,B:sb/sw};
+}
+function anFit(D){
+  const a=S.ui.an,samp=[];
+  for(let i=D.i0;i<=D.i1;i++){if(D.inr[i]==null)continue;let ok=i-KMAX>=0;for(let j=0;ok&&j<=KMAX;j++)if(D.dose[i-j]==null)ok=false;if(ok)samp.push(i)}
+  const y=samp.map(i=>D.inr[i]);
+  const my=y.length?y.reduce((s,v)=>s+v,0)/y.length:NaN,sdY=y.length?Math.sqrt(y.reduce((s,v)=>s+(v-my)**2,0)/y.length):NaN;
+  const fits=[];
+  if(samp.length>=6){
+    for(const d of DL)for(const hl of HL){
+      const F=samp.map(i=>feat(D,i,hl,d)),B=F.map(f=>f.B);
+      const withB=a.bac&&(Math.max(...B)-Math.min(...B)>1e-6);
+      const o=olsMulti(F.map(f=>withB?[1,f.E,f.B]:[1,f.E]),y);if(!o)continue;
+      fits.push({h:hl,d,withB,a:o.beta[0],b:o.beta[1],c:withB?o.beta[2]:0,rmse:o.rmse,r2:o.r2,n:o.n});
+    }
+  }
+  const pick=fits.filter(f=>(a.hl==='best'||f.h===+a.hl)&&(a.dl==='best'||f.d===+a.dl));
+  const best=pick.reduce((m,f)=>!m||f.rmse<m.rmse?f:m,null);
+  return {samp,fits,best,sdY,my};
+}
+function anWins(D,W,L,ws){
+  const out=[];let s=D.from;while(wdOf(s)!==ws)s++;
+  for(;s+W-1<=D.to;s+=W){
+    let tot=0,nd=0,nb=0;
+    for(let d=s;d<s+W;d++){const i=d-D.base,v=D.dose[i];if(v!=null){tot+=v;nd++}nb+=D.bac[i]}
+    let si=0,ni=0;for(let d=s+L;d<s+W+L;d++){const i=d-D.base;if(i>=D.N)break;const v=D.inr[i];if(v!=null){si+=v;ni++}}
+    out.push({s,e:s+W-1,tot:nd===W?tot:null,nd,nb,inr:ni?si/ni:null,ni,is:s+L,ie:s+W-1+L});
+  }
+  return out;
+}
+function anCoverage(D){
+  const t=todayDn(),fd=S.rows.find(r=>r.dose!=null);
+  let nInr=0;for(let i=D.i0;i<=D.i1;i++)if(D.inr[i]!=null)nInr++;
+  if(!fd)return 'No warfarin doses logged yet.';
+  const s=Math.max(D.from,fd.d),e=Math.min(D.to,t),gaps=[];let g=null;
+  for(let d=s;d<=e;d++){if(D.dose[d-D.base]==null){if(!g)g=[d,d];else g[1]=d}else if(g){gaps.push(g);g=null}}
+  if(g)gaps.push(g);
+  const n=gaps.reduce((x,q)=>x+q[1]-q[0]+1,0);
+  const head='INR readings in this period: '+nInr+'. ';
+  if(!n)return head+'Every day since '+lab(s,true)+' has a warfarin dose.';
+  const list=gaps.slice(0,8).map(q=>q[0]===q[1]?lab(q[0]):lab(q[0])+'–'+lab(q[1])).join(', ')+(gaps.length>8?', …':'');
+  return head+n+' day'+(n>1?'s':'')+' with no warfarin dose logged: '+list+'. Calculations that need those days are skipped.';
+}
+function anSave(){saveUI();renderAnalysis()}
+function selFld(label,opts,val,on){
+  const l=h('label','fld anctl');l.appendChild(h('span',null,label));
+  const s=h('select');opts.forEach(([v,t])=>{const o=h('option',null,t,{value:String(v)});s.appendChild(o)});
+  s.value=String(val);s.addEventListener('change',()=>on(s.value));l.appendChild(s);return l;
+}
+function mkChart(parent,H,label){
+  const wrap=h('div','chartwrap');parent.appendChild(wrap);
+  const W=Math.max(280,parent.clientWidth||$('anCard').clientWidth-34||320);
+  const svg=se('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img','aria-label':label,tabindex:'0'});wrap.appendChild(svg);
+  const tip=h('div','tip');tip.hidden=true;wrap.appendChild(tip);
+  return {wrap,svg,W,H,tip};
+}
+function keyChip(parent,draw,text){
+  const b=h('span','chip on');b.style.cursor='default';const k=se('svg',{class:'key',viewBox:'0 0 22 12','aria-hidden':'true'});draw(k);
+  b.appendChild(k);b.appendChild(document.createTextNode(text));parent.appendChild(b);
+}
+function tipShow(ch,x,title,rows){
+  const tip=ch.tip;tip.replaceChildren();tip.appendChild(h('div','th',title));
+  rows.forEach(([v,t])=>{const r=h('div','tr');r.appendChild(h('b',null,v));r.appendChild(h('span',null,t));tip.appendChild(r)});
+  tip.hidden=false;const wr=ch.wrap.getBoundingClientRect(),px=x*(wr.width/ch.W),tw=tip.offsetWidth;
+  tip.style.left=Math.max(4,Math.min(wr.width-tw-4,px-tw/2))+'px';
+}
+function timeAxis(svg,from,to,m,W,H){
+  se('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,class:'axis-l'},svg);
+  const X=n=>m.l+(n-from)/Math.max(1,to-from)*(W-m.l-m.r);
+  xTicks(from,to,W).forEach(t=>{if(t.n<from||t.n>to)return;se('line',{x1:X(t.n),x2:X(t.n),y1:H-m.b,y2:H-m.b+4,class:'axis-l'},svg);se('text',{x:X(t.n),y:H-m.b+16,'text-anchor':'middle',class:'axis-t'},svg,t.t)});
+  return X;
+}
+function niceTicks(lo,hi,n){
+  const span=hi-lo||1,raw=span/(n||5),p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw)||p*10;
+  const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(Math.round(v*1e6)/1e6);return out;
+}
+function yAxis(svg,ticks,Y,m,W,f){ticks.forEach(v=>{se('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),class:'grid-l'},svg);se('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',class:'axis-t'},svg,f?f(v):String(v))})}
+/* r against a lag: bars up for positive, down for negative; tap a bar to use that lag */
+function rBars(parent,rs,sel,onPick,xlabel){
+  const ch=mkChart(parent,150,'Correlation by '+xlabel);const {svg,W,H}=ch,m={l:34,r:10,t:10,b:30};
+  const pw=W-m.l-m.r,ph=H-m.t-m.b,Y=v=>m.t+(1-(v+1)/2)*ph,slot=pw/rs.length,bw=Math.min(24,slot-4);
+  yAxis(svg,[-1,-0.5,0,0.5,1],Y,m,W,v=>v.toFixed(1));
+  se('line',{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),class:'axis-l'},svg);
+  rs.forEach((q,k)=>{
+    const x=m.l+slot*k+(slot-bw)/2;
+    if(q.r!=null){const y0=Y(0),y1=Y(q.r);const p=se('rect',{x,y:Math.min(y0,y1),width:bw,height:Math.max(1,Math.abs(y1-y0)),rx:2,fill:k===sel?'var(--s1)':'var(--dose)'},svg);
+      se('title',null,p,xlabel+' '+q.k+': r = '+q.r.toFixed(2)+' (n = '+q.n+')');}
+    if(rs.length<=16||k%2===0)se('text',{x:m.l+slot*k+slot/2,y:H-m.b+16,'text-anchor':'middle',class:'axis-t'},svg,String(q.k));
+    const hit=se('rect',{x:m.l+slot*k,y:m.t,width:slot,height:ph,fill:'transparent'},svg);hit.style.cursor='pointer';
+    hit.addEventListener('click',()=>onPick(q.k));
+  });
+  se('text',{x:m.l+pw/2,y:H-2,'text-anchor':'middle',class:'axis-t'},svg,xlabel+' (tap a bar to use it)');
+}
+
+function renderAnalysis(){
+  if(!$('anCard'))return;
+  const a=S.ui.an,D=anData();
+  const views=$('anViews');views.replaceChildren();
+  [['overlay','Dose and INR together'],['windows','Windows'],['model','Dose-response model']].forEach(([k,t])=>{
+    const b=h('button','chip',t,{type:'button','aria-pressed':String(a.view===k)});b.addEventListener('click',()=>{a.view=k;anSave()});views.appendChild(b)});
+  const per=$('anPeriod');per.replaceChildren();
+  [['dose','Since first logged dose'],['bactrim','Since Bactrim start'],['90d','Last 90 days'],['custom','Custom']].forEach(([k,t])=>{
+    const b=h('button','chip',t,{type:'button','aria-pressed':String(a.period===k)});
+    b.addEventListener('click',()=>{if(k==='custom'&&!a.from){a.from=isoOf(D.from);a.to=isoOf(D.to)}a.period=k;anSave()});per.appendChild(b)});
+  $('an-from').value=isoOf(D.from);$('an-to').value=isoOf(D.to);$('an-scale').value=a.scale;
+  $('anSub').textContent=lab(D.from,true)+' – '+lab(D.to,true);
+  $('anCov').textContent=S.loaded?anCoverage(D):'Loading…';
+  const body=$('anBody');body.replaceChildren();
+  if(!S.loaded)return;
+  if(a.view==='windows')anWindows(body,D);else if(a.view==='model')anModel(body,D);else anOverlay(body,D);
+}
+
+/* ---- view 1: dose and INR on one axis ---- */
+function anOverlay(body,D){
+  const a=S.ui.an,R=a.roll,K=a.shift;
+  const ctl=h('div','filters sm');
+  ctl.appendChild(selFld('Dose averaged over',[[1,'1 day'],[3,'3 days'],[5,'5 days'],[7,'7 days'],[10,'10 days'],[14,'14 days']],R,v=>{a.roll=+v;anSave()}));
+  ctl.appendChild(selFld('Dose drawn later by',[...Array(15)].map((_,k)=>[k,k+(k===1?' day':' days')]),K,v=>{a.shift=+v;anSave()}));
+  ctl.appendChild(selFld('Scale',[['pct','% of period average'],['z','Standard units']],a.norm,v=>{a.norm=v;anSave()}));
+  body.appendChild(ctl);
+  const days=[];for(let i=D.i0;i<=D.i1;i++)days.push(i);
+  const dd=days.map(i=>D.dose[i-K]).filter(v=>v!=null),ii=days.map(i=>D.inr[i]).filter(v=>v!=null);
+  if(!dd.length||!ii.length){body.appendChild(h('p','empty','Needs warfarin doses and at least one INR in this period.'));return}
+  const st=v=>{const m=v.reduce((s,x)=>s+x,0)/v.length,sd=Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/v.length)||1;return {m,sd}};
+  const sD=st(dd),sI=st(ii),pct=a.norm==='pct';
+  const nD=v=>pct?v/sD.m*100:(v-sD.m)/sD.sd,nI=v=>pct?v/sI.m*100:(v-sI.m)/sI.sd;
+  const lg=h('div','legend');body.appendChild(lg);
+  keyChip(lg,k=>se('rect',{x:4,y:2,width:14,height:8,rx:2,class:'dosebar'},k),'Warfarin each day');
+  if(R>1)keyChip(lg,k=>se('line',{x1:1,x2:21,y1:6,y2:6,class:'ln c2'},k),'Warfarin, '+R+'-day average');
+  keyChip(lg,k=>{se('line',{x1:1,x2:21,y1:6,y2:6,class:'ln c1'},k);se('circle',{cx:11,cy:6,r:4,class:'f1'},k)},'INR');
+  keyChip(lg,k=>se('rect',{x:9,y:1,width:4,height:10,rx:1,class:'f3'},k),'Bactrim');
+  body.appendChild(h('p','sub',(pct?'Each series is shown as a percentage of its own average over the period (warfarin '+fmt(sD.m,2)+' mg/day, INR '+fmt(sI.m,2)+'), so 100% is average for both.':'Each series is shown in standard units: 0 is its period average, 1 is one standard deviation above it.')
+    +(K?' Warfarin and Bactrim are drawn '+K+' day'+(K>1?'s':'')+' to the right of when they were taken, so a dose sits above the INR it may have caused.':'')));
+  const ch=mkChart(body,Math.round(Math.min(380,Math.max(250,($('anCard').clientWidth||600)*0.5))),'Warfarin and INR over time');
+  const {svg,W,H}=ch,m={l:38,r:10,t:10,b:34},ph=H-m.t-m.b;
+  const bars=days.map(i=>({i,v:D.dose[i-K]})).filter(q=>q.v!=null).map(q=>({...q,y:nD(q.v)}));
+  const line=days.map(i=>({i,v:rollMean(D,i-K,R)})).filter(q=>q.v!=null).map(q=>({...q,y:nD(q.v)}));
+  const pts=days.filter(i=>D.inr[i]!=null).map(i=>({i,v:D.inr[i],y:nI(D.inr[i])}));
+  const all=[...bars.map(q=>q.y),...pts.map(q=>q.y),pct?0:-1,pct?100:0];
+  let lo=Math.min(...all),hi=Math.max(...all);if(pct)lo=0;const pad=(hi-lo)*0.06;hi+=pad;if(!pct)lo-=pad;
+  const Y=v=>m.t+(1-(v-lo)/(hi-lo))*ph;
+  yAxis(svg,niceTicks(lo,hi,5),Y,m,W,v=>pct?v+'%':String(v));
+  const X=timeAxis(svg,D.from,D.to,m,W,H),xi=i=>X(i+D.base);
+  se('line',{x1:m.l,x2:W-m.r,y1:Y(pct?100:0),y2:Y(pct?100:0),class:'p-ref'},svg);
+  const slot=(W-m.l-m.r)/Math.max(1,D.to-D.from),bw=Math.max(1,Math.min(12,slot-1.5)),y0=Y(pct?0:Math.max(lo,Math.min(hi,0)));
+  bars.forEach(q=>{const y=Y(q.y);se('rect',{x:xi(q.i)-bw/2,y:Math.min(y,y0),width:bw,height:Math.max(1,Math.abs(y0-y)),class:'dosebar',opacity:.55},svg)});
+  for(let i=D.i0;i<=D.i1;i++)if(D.bac[i-K])se('rect',{x:xi(i)-1.5,y:H-m.b-8,width:3,height:7,class:'f3'},svg);
+  if(R>1&&line.length>1){let d='',prev=null;line.forEach(q=>{d+=(prev!=null&&q.i===prev+1?'L':'M')+xi(q.i).toFixed(1)+' '+Y(q.y).toFixed(1);prev=q.i});se('path',{d,class:'ln c2'},svg)}
+  if(pts.length>1)se('path',{d:pts.map((q,k)=>(k?'L':'M')+xi(q.i).toFixed(1)+' '+Y(q.y).toFixed(1)).join(''),class:'ln c1'},svg);
+  pts.forEach(q=>{const x=xi(q.i),y=Y(q.y);if(D.src[q.i]==='penn')se('circle',{cx:x,cy:y,r:4.5,class:'mk f1'},svg);else se('path',{d:'M'+x+' '+(y-5)+'L'+(x+5)+' '+y+'L'+x+' '+(y+5)+'L'+(x-5)+' '+y+'Z',class:'mk f1'},svg)});
+  const cross=se('line',{y1:m.t,y2:H-m.b,class:'cross',visibility:'hidden'},svg);
+  const ov=se('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:ph,fill:'transparent'},svg);
+  const at=e=>{const r=svg.getBoundingClientRect();const px=(e.clientX-r.left)*(W/r.width);return Math.max(D.i0,Math.min(D.i1,Math.round(D.from-D.base+(px-m.l)/(W-m.l-m.r)*(D.to-D.from))))};
+  const show=i=>{
+    cross.setAttribute('x1',xi(i));cross.setAttribute('x2',xi(i));cross.setAttribute('visibility','visible');
+    const rows=[];if(D.inr[i]!=null)rows.push([fmt(D.inr[i],2),'INR'+(D.src[i]==='penn'?' (Penn)':D.src[i]==='corr'?' (corrected, as entered)':a.scale==='raw'?' (CoaguChek)':' (CoaguChek, calibrated)')]);
+    const dv=D.dose[i-K];rows.push([dv!=null?fmt(dv,2)+' mg':'not logged','warfarin on '+lab(i-K+D.base)]);
+    const rm=rollMean(D,i-K,R);if(R>1)rows.push([rm!=null?fmt(rm,2)+' mg':'–',R+'-day average to '+lab(i-K+D.base)]);
+    if(D.bac[i-K])rows.push(['✓','Bactrim on '+lab(i-K+D.base)]);
+    tipShow(ch,xi(i),lab(i+D.base,true),rows);
+  };
+  ov.addEventListener('pointermove',e=>show(at(e)));ov.addEventListener('pointerdown',e=>show(at(e)));
+  ov.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ch.tip.hidden=true;cross.setAttribute('visibility','hidden')}});
+  /* correlation of averaged dose with INR k days later */
+  const rs=[];for(let k=0;k<=14;k++){const x=[],y=[];for(let i=D.i0;i<=D.i1;i++){if(D.inr[i]==null)continue;const v=rollMean(D,i-k,R);if(v==null)continue;x.push(v);y.push(D.inr[i])}const c=corr(x,y);rs.push({k,r:c?c.r:null,n:x.length})}
+  const ok=rs.filter(q=>q.r!=null),bestK=ok.reduce((b,q)=>!b||q.r>b.r?q:b,null);
+  body.appendChild(h('h3',null,'How strongly warfarin tracks INR at each delay')).style.cssText='font-size:15px;margin:18px 0 4px';
+  body.appendChild(h('p','sub',bestK?'Correlation (r) between the '+R+'-day warfarin average and INR k days later. The strongest positive link is at k = '+bestK.k+' (r = '+bestK.r.toFixed(2)+', n = '+bestK.n+'). Highlighted: the delay used in the chart above.':'Not enough INR readings with complete doses before them.'));
+  if(ok.length)rBars(body,rs,K,k=>{a.shift=k;anSave()},'Delay k in days');
+}
+
+/* ---- view 2: dose total per window against INR average in a later window ---- */
+function anWindows(body,D){
+  const a=S.ui.an,W=a.win,L=a.lag;
+  const ctl=h('div','filters sm');
+  ctl.appendChild(selFld('Window',[[3,'3 days'],[5,'5 days'],[7,'7 days'],[10,'10 days'],[14,'14 days'],[21,'21 days']],W,v=>{a.win=+v;anSave()}));
+  ctl.appendChild(selFld('INR window starts later by',[...Array(15)].map((_,k)=>[k,k+(k===1?' day':' days')]),L,v=>{a.lag=+v;anSave()}));
+  ctl.appendChild(selFld('Windows start on',WD.map((t,k)=>[k,t]),a.wstart,v=>{a.wstart=+v;anSave()}));
+  body.appendChild(ctl);
+  body.appendChild(h('p','sub','For each '+W+'-day window: total warfarin in the window, and the average INR over the same '+W+' days moved '+L+' day'+(L===1?'':'s')+' later. Windows with a day missing a dose show no total.'));
+  const wins=anWins(D,W,L,a.wstart),use=wins.filter(w=>w.tot!=null&&w.inr!=null);
+  if(!wins.length){body.appendChild(h('p','empty','The period is shorter than one window.'));return}
+  /* stacked panels: dose total on top, lagged INR below, same x */
+  const ch=mkChart(body,300,'Warfarin per window and later INR average');const {svg,W:CW,H}=ch,m={l:38,r:10,t:16,b:26};
+  const pw=CW-m.l-m.r,gap=22,p1=(H-m.t-m.b-gap)*0.45,p2=H-m.t-m.b-gap-p1,n=wins.length,slot=pw/n,bw=Math.max(2,Math.min(24,slot-3));
+  const tots=wins.filter(w=>w.tot!=null).map(w=>w.tot),tmax=tots.length?Math.max(...tots):1;
+  const Y1=v=>m.t+p1-(v/tmax)*p1*0.92;
+  se('text',{x:m.l,y:m.t-4,class:'axis-t'},svg,'Warfarin per window (mg)');
+  se('line',{x1:m.l,x2:CW-m.r,y1:m.t+p1,y2:m.t+p1,class:'axis-l'},svg);
+  const iv=wins.filter(w=>w.inr!=null).map(w=>w.inr);
+  const ilo=iv.length?Math.floor(Math.min(...iv)*2)/2:1,ihi=iv.length?Math.ceil(Math.max(...iv)*2)/2:4;
+  const top2=m.t+p1+gap,Y2=v=>top2+(1-(v-ilo)/Math.max(0.5,ihi-ilo))*p2;
+  se('text',{x:m.l,y:top2-6,class:'axis-t'},svg,'Average INR, '+L+' day'+(L===1?'':'s')+' later');
+  yAxis(svg,niceTicks(ilo,ihi,3),Y2,m,CW,v=>v.toFixed(1));
+  const tl=S.set.tLow,th=S.set.tHigh;
+  if(isFinite(tl)&&isFinite(th)&&th>tl){const a1=Math.max(ilo,tl),b1=Math.min(Math.max(ihi,ilo+0.5),th);if(b1>a1)se('rect',{x:m.l,y:Y2(b1),width:pw,height:Y2(a1)-Y2(b1),class:'band'},svg)}
+  wins.forEach((w,k)=>{
+    const cx=m.l+slot*k+slot/2;
+    if(w.tot!=null){const y=Y1(w.tot);se('rect',{x:cx-bw/2,y,width:bw,height:m.t+p1-y,rx:Math.min(3,bw/2),class:'dosebar'},svg);
+      if(bw>=18)se('text',{x:cx,y:y-3,'text-anchor':'middle',class:'axis-t'},svg,fmt(w.tot,w.tot%1?1:0))}
+    else se('text',{x:cx,y:m.t+p1-4,'text-anchor':'middle',class:'axis-t'},svg,'?');
+    if(w.nb)se('rect',{x:cx-bw/2,y:m.t+p1+3,width:bw,height:3,class:'f3'},svg);
+  });
+  const lp=wins.map((w,k)=>({k,w})).filter(q=>q.w.inr!=null);
+  let d='',prev=-2;lp.forEach(q=>{d+=(q.k===prev+1?'L':'M')+(m.l+slot*q.k+slot/2).toFixed(1)+' '+Y2(q.w.inr).toFixed(1);prev=q.k});
+  if(d)se('path',{d,class:'ln c1'},svg);
+  lp.forEach(q=>se('circle',{cx:m.l+slot*q.k+slot/2,cy:Y2(q.w.inr),r:4,class:'mk f1'},svg));
+  const step=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(pw/70))));
+  wins.forEach((w,k)=>{if(k%step===0)se('text',{x:m.l+slot*k+slot/2,y:H-8,'text-anchor':'middle',class:'axis-t'},svg,lab(w.s))});
+  const cross=se('line',{y1:m.t,y2:H-m.b,class:'cross',visibility:'hidden'},svg);
+  const ov=se('rect',{x:m.l,y:m.t,width:pw,height:H-m.t-m.b,fill:'transparent'},svg);
+  const pick=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*(CW/r.width),k=Math.max(0,Math.min(n-1,Math.floor((px-m.l)/slot))),w=wins[k],x=m.l+slot*k+slot/2;
+    cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('visibility','visible');
+    tipShow(ch,x,lab(w.s)+' – '+lab(w.e,true),[[w.tot!=null?fmt(w.tot,2)+' mg':'incomplete ('+w.nd+' of '+W+' days)','warfarin'],[String(w.nb),'Bactrim doses'],[w.inr!=null?fmt(w.inr,2):'no INR','INR '+lab(w.is)+' – '+lab(w.ie)+(w.ni?' (n = '+w.ni+')':'')]])};
+  ov.addEventListener('pointermove',pick);ov.addEventListener('pointerdown',pick);
+  ov.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ch.tip.hidden=true;cross.setAttribute('visibility','hidden')}});
+  const lg=h('div','legend');body.appendChild(lg);
+  keyChip(lg,k=>se('rect',{x:4,y:2,width:14,height:8,rx:2,class:'dosebar'},k),'Warfarin in window');
+  keyChip(lg,k=>se('rect',{x:3,y:5,width:16,height:3,class:'f3'},k),'Window had Bactrim');
+  keyChip(lg,k=>{se('line',{x1:1,x2:21,y1:6,y2:6,class:'ln c1'},k);se('circle',{cx:11,cy:6,r:4,class:'f1'},k)},'INR average');
+
+  /* scatter: dose total vs lagged INR */
+  const c=corr(use.map(w=>w.tot),use.map(w=>w.inr));
+  body.appendChild(h('h3',null,'Warfarin per window against later INR')).style.cssText='font-size:15px;margin:18px 0 4px';
+  body.appendChild(h('p','sub',c?'r = '+c.r.toFixed(2)+' over '+c.n+' windows. Each extra 1 mg in a window goes with INR '+sgn(c.b,3)+' in the later window (straight-line fit).':'Needs at least 3 complete windows with an INR.'));
+  if(use.length){
+    const sc=mkChart(body,260,'Scatter of warfarin per window against later INR');const {svg:s2,W:SW,H:SH}=sc,mm={l:38,r:12,t:10,b:34};
+    const xs=use.map(w=>w.tot),ys=use.map(w=>w.inr);let x0=Math.min(...xs),x1=Math.max(...xs);if(x1-x0<1){x0-=1;x1+=1}const px=(x1-x0)*0.08;x0-=px;x1+=px;
+    let y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0<0.5){y0-=0.25;y1+=0.25}const py=(y1-y0)*0.1;y0-=py;y1+=py;
+    const SX=v=>mm.l+(v-x0)/(x1-x0)*(SW-mm.l-mm.r),SY=v=>SH-mm.b-(v-y0)/(y1-y0)*(SH-mm.t-mm.b);
+    yAxis(s2,niceTicks(y0,y1,4),SY,mm,SW,v=>v.toFixed(1));
+    se('line',{x1:mm.l,x2:SW-mm.r,y1:SH-mm.b,y2:SH-mm.b,class:'axis-l'},s2);
+    niceTicks(x0,x1,5).forEach(v=>se('text',{x:SX(v),y:SH-mm.b+16,'text-anchor':'middle',class:'axis-t'},s2,String(v)));
+    se('text',{x:mm.l+(SW-mm.l-mm.r)/2,y:SH-2,'text-anchor':'middle',class:'axis-t'},s2,'Warfarin in window (mg)');
+    if(c)se('path',{d:'M'+SX(x0)+' '+SY(c.a+c.b*x0)+'L'+SX(x1)+' '+SY(c.a+c.b*x1),class:'ln c1',opacity:.6},s2);
+    use.forEach(w=>se('circle',{cx:SX(w.tot),cy:SY(w.inr),r:5,class:'mk '+(w.nb?'f2':'f1')},s2));
+    const ov2=se('rect',{x:mm.l,y:mm.t,width:SW-mm.l-mm.r,height:SH-mm.t-mm.b,fill:'transparent'},s2);
+    const pk=e=>{const r=s2.getBoundingClientRect(),qx=(e.clientX-r.left)*(SW/r.width),qy=(e.clientY-r.top)*(SH/r.height);let b=null,bd=1e9;
+      use.forEach(w=>{const dd=Math.hypot(SX(w.tot)-qx,SY(w.inr)-qy);if(dd<bd){bd=dd;b=w}});if(!b||bd>30){sc.tip.hidden=true;return}
+      tipShow(sc,SX(b.tot),lab(b.s)+' – '+lab(b.e,true),[[fmt(b.tot,2)+' mg','warfarin'],[fmt(b.inr,2),'INR, n = '+b.ni],[String(b.nb),'Bactrim doses']])};
+    ov2.addEventListener('pointermove',pk);ov2.addEventListener('pointerdown',pk);ov2.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')sc.tip.hidden=true});
+    const lg2=h('div','legend');body.appendChild(lg2);
+    keyChip(lg2,k=>se('circle',{cx:11,cy:6,r:4,class:'f1'},k),'No Bactrim in window');
+    keyChip(lg2,k=>se('circle',{cx:11,cy:6,r:4,class:'f2'},k),'Bactrim in window');
+  }
+  /* lag scan */
+  const rs=[];for(let k=0;k<=14;k++){const ws=anWins(D,W,k,a.wstart).filter(w=>w.tot!=null&&w.inr!=null);const cc=corr(ws.map(w=>w.tot),ws.map(w=>w.inr));rs.push({k,r:cc?cc.r:null,n:ws.length})}
+  const ok=rs.filter(q=>q.r!=null),bk=ok.reduce((b,q)=>!b||q.r>b.r?q:b,null);
+  body.appendChild(h('h3',null,'Which delay works best')).style.cssText='font-size:15px;margin:18px 0 4px';
+  body.appendChild(h('p','sub',bk?'Correlation for each delay with '+W+'-day windows. Highest at '+bk.k+' days (r = '+bk.r.toFixed(2)+', n = '+bk.n+').':'Not enough complete windows.'));
+  if(ok.length)rBars(body,rs,L,k=>{a.lag=k;anSave()},'Delay in days');
+  /* table */
+  const tw=h('div','tablewrap');const t=h('table');tw.appendChild(t);body.appendChild(tw);
+  const hr=h('tr');[['Window','l'],['Warfarin mg',''],['mg/day','hm'],['Bactrim',''],['INR avg',''],['n',''],['INR dates','l hm']].forEach(([x,cl])=>hr.appendChild(h('th',cl,x)));
+  const thd=h('thead');thd.appendChild(hr);t.appendChild(thd);const tb=h('tbody');
+  wins.slice().reverse().forEach(w=>{const tr=h('tr');[[lab(w.s)+' – '+lab(w.e),'l'],[w.tot!=null?fmt(w.tot,2):w.nd+'/'+W+' days',''],[w.tot!=null?fmt(w.tot/W,2):'','hm'],[String(w.nb),''],[w.inr!=null?fmt(w.inr,2):'',''],[w.ni?String(w.ni):'',''],[lab(w.is)+' – '+lab(w.ie),'l hm']].forEach(([x,cl])=>tr.appendChild(h('td',cl,x)));tb.appendChild(tr)});
+  t.appendChild(tb);
+}
+
+/* ---- view 3: INR = a + b × recent warfarin (decaying weights) + c × recent Bactrim ---- */
+function anModel(body,D){
+  const a=S.ui.an,F=anFit(D),b=F.best;
+  const ctl=h('div','filters sm');
+  ctl.appendChild(selFld('Memory half-life',[['best','Best fit']].concat(HL.map(x=>[x,x+(x===1?' day':' days')])),a.hl,v=>{a.hl=v;anSave()}));
+  ctl.appendChild(selFld('Delay before effect',[['best','Best fit']].concat(DL.map(x=>[x,x+(x===1?' day':' days')])),a.dl,v=>{a.dl=v;anSave()}));
+  ctl.appendChild(selFld('Bactrim term',[['1','Included'],['0','Left out']],a.bac?'1':'0',v=>{a.bac=v==='1';anSave()}));
+  body.appendChild(ctl);
+  body.appendChild(h('p','sub','Predicted INR = a + b × recent warfarin + c × recent Bactrim. "Recent" is a weighted average of past days: after the delay, each day back counts half as much per half-life. The page tries every half-life and delay in the lists and keeps the one with the smallest error. Only doses taken before the test day count (the test-day dose is taken after the test), and only INR readings with '+(KMAX+1)+' complete days of doses before them are used.'));
+  body.appendChild(h('p','sub','Caution: you change the dose in response to each reading, so a high INR is followed by lower doses. A fit on such data partly learns your reaction instead of the drug’s effect, and can even make warfarin look like it lowers INR. Stretches on a steady dose, and planned dose changes made regardless of the reading, separate the two best.'));
+  if(!b){body.appendChild(h('p','empty','Needs at least 6 INR readings with '+(KMAX+1)+' complete days of warfarin before each ('+F.samp.length+' so far in this period).'));return}
+  const box=h('div','stats');body.appendChild(box);
+  const add=(k,v,wide)=>{const s=h('div','stat'+(wide?' wide':''));s.appendChild(h('span',null,k));s.appendChild(h('b',null,v));box.appendChild(s)};
+  add('INR readings used',String(b.n));add('Half-life',b.h+(b.h===1?' day':' days'));add('Delay',b.d+(b.d===1?' day':' days'));
+  add('Typical error (RMSE)',fmt(b.rmse,2)+' INR');add('R²',fmt(b.r2,2));add('Error with no model',fmt(F.sdY,2)+' INR');
+  add('Fitted line','INR = '+fmt(b.a,2)+' '+(b.b<0?'−':'+')+' '+fmt(Math.abs(b.b),3)+' × warfarin (mg/day)'+(b.withB?' '+(b.c<0?'−':'+')+' '+fmt(Math.abs(b.c),2)+' × Bactrim share':''),true);
+  if(a.bac&&!b.withB)body.appendChild(h('p','sub','Bactrim was the same on every day in this sample, so its effect cannot be separated here. Extend the period back before Bactrim started.'));
+  /* observed vs model over time */
+  body.appendChild(h('h3',null,'Observed INR and the model')).style.cssText='font-size:15px;margin:14px 0 4px';
+  const ch=mkChart(body,260,'Observed INR and model INR over time');const {svg,W,H}=ch,m={l:34,r:10,t:10,b:30};
+  const mod=[];for(let i=D.i0;i<=D.i1;i++){const f=feat(D,i,b.h,b.d);if(f)mod.push({i,y:b.a+b.b*f.E+(b.withB?b.c*f.B:0),f})}
+  const obs=[];for(let i=D.i0;i<=D.i1;i++)if(D.inr[i]!=null)obs.push({i,y:D.inr[i],used:F.samp.includes(i)});
+  const vals=[...mod.map(q=>q.y),...obs.map(q=>q.y)];let lo=Math.floor(Math.min(...vals)*2)/2,hi=Math.ceil(Math.max(...vals)*2)/2;if(hi-lo<1)hi=lo+1;
+  const Y=v=>m.t+(1-(v-lo)/(hi-lo))*(H-m.t-m.b);
+  const tl=S.set.tLow,th=S.set.tHigh;
+  if(isFinite(tl)&&isFinite(th)&&th>tl){const a1=Math.max(lo,tl),b1=Math.min(hi,th);if(b1>a1)se('rect',{x:m.l,y:Y(b1),width:W-m.l-m.r,height:Y(a1)-Y(b1),class:'band'},svg)}
+  yAxis(svg,niceTicks(lo,hi,5),Y,m,W,v=>v.toFixed(1));
+  const X=timeAxis(svg,D.from,D.to,m,W,H),xi=i=>X(i+D.base);
+  let d='',prev=-2;mod.forEach(q=>{d+=(q.i===prev+1?'L':'M')+xi(q.i).toFixed(1)+' '+Y(q.y).toFixed(1);prev=q.i});if(d)se('path',{d,class:'ln c3'},svg);
+  obs.forEach(q=>se('circle',{cx:xi(q.i),cy:Y(q.y),r:4.5,class:'mk f1',opacity:q.used?1:.35},svg));
+  const cross=se('line',{y1:m.t,y2:H-m.b,class:'cross',visibility:'hidden'},svg);
+  const ov=se('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'},svg);
+  const mm=new Map(mod.map(q=>[q.i,q]));
+  const show=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*(W/r.width),i=Math.max(D.i0,Math.min(D.i1,Math.round(D.from-D.base+(px-m.l)/(W-m.l-m.r)*(D.to-D.from))));
+    cross.setAttribute('x1',xi(i));cross.setAttribute('x2',xi(i));cross.setAttribute('visibility','visible');
+    const q=mm.get(i),rows=[];if(D.inr[i]!=null)rows.push([fmt(D.inr[i],2),'INR measured']);
+    if(q){rows.push([fmt(q.y,2),'model']);rows.push([fmt(q.f.E,2)+' mg','recent warfarin'])}else rows.push(['–','model needs '+(KMAX+1)+' logged days']);
+    tipShow(ch,xi(i),lab(i+D.base,true),rows)};
+  ov.addEventListener('pointermove',show);ov.addEventListener('pointerdown',show);
+  ov.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ch.tip.hidden=true;cross.setAttribute('visibility','hidden')}});
+  const lg=h('div','legend');body.appendChild(lg);
+  keyChip(lg,k=>se('circle',{cx:11,cy:6,r:4,class:'f1'},k),'INR measured (faint: not used in the fit)');
+  keyChip(lg,k=>se('line',{x1:1,x2:21,y1:6,y2:6,class:'ln c3'},k),'Model');
+  /* error by half-life */
+  const curve=F.fits.filter(f=>f.d===b.d&&f.withB===b.withB).sort((p,q)=>p.h-q.h);
+  if(curve.length>2){
+    body.appendChild(h('h3',null,'Error for each half-life (delay '+b.d+' d)')).style.cssText='font-size:15px;margin:14px 0 4px';
+    const c2=mkChart(body,170,'Model error by half-life');const {svg:s2,W:W2,H:H2}=c2,m2={l:40,r:10,t:10,b:30};
+    const rl=Math.min(...curve.map(f=>f.rmse)),rh=Math.max(...curve.map(f=>f.rmse)),pad=(rh-rl)*0.15||0.05;
+    const XX=v=>m2.l+(v-HL[0])/(HL[HL.length-1]-HL[0])*(W2-m2.l-m2.r),YY=v=>m2.t+(1-(v-(rl-pad))/((rh+pad)-(rl-pad)))*(H2-m2.t-m2.b);
+    yAxis(s2,niceTicks(rl-pad,rh+pad,3),YY,m2,W2,v=>v.toFixed(2));
+    se('line',{x1:m2.l,x2:W2-m2.r,y1:H2-m2.b,y2:H2-m2.b,class:'axis-l'},s2);
+    [1,2,4,6,8,10].forEach(v=>se('text',{x:XX(v),y:H2-m2.b+16,'text-anchor':'middle',class:'axis-t'},s2,String(v)));
+    se('text',{x:m2.l+(W2-m2.l-m2.r)/2,y:H2-2,'text-anchor':'middle',class:'axis-t'},s2,'Half-life (days)');
+    se('path',{d:curve.map((f,k)=>(k?'L':'M')+XX(f.h).toFixed(1)+' '+YY(f.rmse).toFixed(1)).join(''),class:'ln c3'},s2);
+    curve.forEach(f=>{const p=se('circle',{cx:XX(f.h),cy:YY(f.rmse),r:f===b?5.5:3.5,class:'mk '+(f===b?'f1':'f3')},s2);se('title',null,p,f.h+' d: RMSE '+f.rmse.toFixed(3))});
+  }
+  /* steady state */
+  body.appendChild(h('h3',null,'What the model expects at a steady weekly dose')).style.cssText='font-size:15px;margin:14px 0 4px';
+  if(!(b.b>0)){body.appendChild(h('p','sub','In this period the fit does not find warfarin raising INR, most likely because of the dose-adjustment feedback described above. It cannot translate a weekly dose into an INR here; try a different period, a fixed delay, or the Windows view.'));}
+  else{
+    const share=(S.set.bacDays||[]).length/7,mid=isFinite(tl)&&isFinite(th)&&th>tl?(tl+th)/2:null;
+    const tw=h('div','tablewrap');const t=h('table');tw.appendChild(t);body.appendChild(tw);
+    const hr=h('tr');hr.appendChild(h('th','l','Warfarin per week'));hr.appendChild(h('th',null,'No Bactrim'));if(b.withB)hr.appendChild(h('th',null,'Bactrim '+(S.set.bacDays||[]).length+'×/week'));
+    const thd=h('thead');thd.appendChild(hr);t.appendChild(thd);const tb=h('tbody');
+    for(let w=25;w<=40;w+=2.5){const tr=h('tr');tr.appendChild(h('td','l',fmt(w,1)+' mg'));tr.appendChild(h('td',null,fmt(b.a+b.b*w/7,2)));if(b.withB)tr.appendChild(h('td',null,fmt(b.a+b.b*w/7+b.c*share,2)));tb.appendChild(tr)}
+    t.appendChild(tb);
+    if(mid!=null){const wk=7*(mid-b.a-(b.withB?b.c*share:0))/b.b;
+      body.appendChild(h('p','sub','For the middle of your target band ('+fmt(mid,2)+', set in Settings) the model points to about '+fmt(wk,1)+' mg/week'+(b.withB?' on your Bactrim schedule':'')+'. Each 2.5 mg more per week moves INR by about '+fmt(b.b*2.5/7,2)+'.'))}
+  }
+  body.appendChild(h('p','footer-note','This is a fit to your own readings, not a dosing rule: about '+b.n+' points, and diet (vitamin K), illness, timing of the test and meter error are not in it. Use it to see patterns and to discuss changes with your hematologist.'));
+}
+
+/* ---------- render all ---------- */
+function renderAll(){
+  renderLatest();renderRecent();renderPred();renderBadge();renderDoseChips();
+  renderLegend();drawMain();
+  renderWinChips();renderStats();renderCmp();drawScatter();
+  renderAnalysis();renderHist();renderSettingsInputs();
+}
+
+/* ---------- wire up ---------- */
+function bind(){
+  $('f-date').value=todayISO();
+  ['f-cc','f-penn'].forEach(i=>$(i).addEventListener('input',()=>{S.dirty=true;renderPred();renderBadge()}));
+  ['f-dose','f-note','f-corr'].forEach(i=>$(i).addEventListener('input',()=>{S.dirty=true;renderBadge()}));
+  $('f-bac').addEventListener('change',()=>{S.dirty=true;$('bacHint').textContent='';renderBadge()});
+  $('f-date').addEventListener('change',()=>{S.dirty=false;S.hold=false;syncFormToDate()});
+  $('btn-save').addEventListener('click',onSave);
+  $('btn-clear').addEventListener('click',()=>{clearForm(false);msg('')});
+  $('btn-del').addEventListener('click',onDelete);
+  $('btn-more').addEventListener('click',()=>{S.histN+=25;renderHist()});
+  $('btn-doseonly').addEventListener('click',()=>{S.ui.allDays=!S.ui.allDays;saveUI();S.histN=25;renderHist()});
+  $('r-from').addEventListener('change',()=>{if(!$('r-from').value)return;S.ui.range='custom';S.ui.from=$('r-from').value;S.ui.to=$('r-to').value||todayISO();saveUI();renderRangeChips();drawMain();renderHist()});
+  $('r-to').addEventListener('change',()=>{if(!$('r-to').value)return;S.ui.range='custom';S.ui.to=$('r-to').value;S.ui.from=$('r-from').value||S.ui.from;saveUI();renderRangeChips();drawMain();renderHist()});
+  $('w-from').addEventListener('change',()=>{if(!$('w-from').value)return;S.set.winStart=$('w-from').value;S.set.winEnd=$('w-to').value||todayISO();changeSetting('winPreset','custom')});
+  $('w-to').addEventListener('change',()=>{if(!$('w-to').value)return;S.set.winEnd=$('w-to').value;S.set.winStart=$('w-from').value||S.set.winStart;changeSetting('winPreset','custom')});
+  $('cmpSel').addEventListener('change',()=>changeSetting('cmp',$('cmpSel').value));
+  $('an-from').addEventListener('change',()=>{if(!$('an-from').value)return;const a=S.ui.an;a.period='custom';a.from=$('an-from').value;a.to=$('an-to').value||todayISO();anSave()});
+  $('an-to').addEventListener('change',()=>{if(!$('an-to').value)return;const a=S.ui.an;a.period='custom';a.to=$('an-to').value;a.from=$('an-from').value||a.from;anSave()});
+  $('an-scale').addEventListener('change',()=>{S.ui.an.scale=$('an-scale').value;anSave()});
+  document.addEventListener('pointerdown',e=>{document.querySelectorAll('#anBody .chartwrap').forEach(w=>{if(!w.contains(e.target)){const t=w.querySelector('.tip');if(t)t.hidden=true}})});
+  $('btn-freeze').addEventListener('click',()=>{
+    if(!C.ols)return;
+    S.set.frozen={a:Math.round(C.ols.a*1e5)/1e5,b:Math.round(C.ols.b*1e5)/1e5,date:todayISO(),n:C.ols.n};
+    changeSetting('line','frozen');msg('Frozen: predictions now use the fit saved today. Pick "Own OLS" to go back to the live fit.','ok');
+  });
+  bindNum('s-tlow','tLow',0,10);bindNum('s-thigh','tHigh',0,15);bindNum('s-tol','tol',0.05,5);bindNum('s-delta','delta',0.01,100);
+  $('btn-csv').addEventListener('click',exportCsv);$('btn-csv2').addEventListener('click',exportCsv);$('btn-csvcopy').addEventListener('click',copyCsv);
+  document.addEventListener('pointerdown',e=>{if(!$('chartwrap').contains(e.target))hideTip();if(!$('scwrap').contains(e.target))$('scTip').hidden=true});
+  let rt=null,lastW=0;
+  const ro=new ResizeObserver(()=>{const w=$('chartwrap').clientWidth;if(w===lastW)return;lastW=w;cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>{drawMain();drawScatter();renderAnalysis()})});
+  ro.observe($('chartwrap'));
+  renderRangeChips();syncRangeInputs();
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab,true)));
+  let t0='add';try{t0=localStorage.getItem('inrlog.tab')||'add'}catch(e){}
+  showTab(t0,false);
+}
+function showTab(t,scroll){
+  if(!['add','chart','an','hist','calib','settings'].includes(t))t='add';
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
+  document.querySelectorAll('section.card[data-tab]').forEach(sec=>{sec.hidden=sec.dataset.tab!==t});
+  try{localStorage.setItem('inrlog.tab',t)}catch(e){}
+  if(scroll)window.scrollTo({top:0});
+  requestAnimationFrame(()=>{if(t==='chart')drawMain();if(t==='calib')drawScatter();if(t==='an')renderAnalysis()});
+}
+
+async function start(){
+  bind();
+  recompute();renderAll();
+  const cl=window.claude;
+  let db=null,user=null;
+  try{db=cl&&cl.use?await cl.use('db'):null}catch(e){db=null}
+  try{user=cl&&cl.use?await cl.use('user'):null}catch(e){user=null}
+  if(!db){
+    setSync('Storage unavailable',true);S.loaded=true;
+    const b=$('roBanner');b.hidden=false;b.textContent='This browser cannot store data (private browsing?). Open INR Log from the Home Screen icon.';
+    $('btn-save').disabled=true;renderAll();return;
+  }
+  if(user&&user.can){try{if(user.can('data.write')===false)S.canWrite=false}catch(e){}}
+  if(!S.canWrite){const b=$('roBanner');b.hidden=false;b.textContent='You have read-only access to this log.';$('btn-save').disabled=true}
+  S.db=db;S.col=db.collection('readings');S.setDoc=db.doc('settings/main');
+  S.setDoc.onSnapshot(snap=>{
+    if(snap.exists){
+      const d=snap.data()||{},n=Object.assign({},DEF,d);n.frozen=Object.assign({},DEF.frozen,d.frozen||{});
+      if(JSON.stringify(n)!==JSON.stringify(S.set)){S.set=n;recompute();renderAll()}
+    }
+  },e=>setSync('Settings unavailable',true));
+  /* newest 1000 readings; plenty for years of daily entries */
+  S.col.orderBy('date','desc').limit(1000).onSnapshot(snap=>{
+    const rows=[];
+    snap.docs.forEach(doc=>{
+      const x=doc.data();if(!x||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date))return;
+      rows.push({date:x.date,d:dn(x.date),cc:typeof x.cc==='number'?x.cc:null,penn:typeof x.penn==='number'?x.penn:null,corr:typeof x.corr==='number'?x.corr:null,
+        dose:typeof x.dose==='number'?x.dose:null,bactrim:!!x.bactrim,note:typeof x.note==='string'?x.note:''});
+    });
+    rows.sort((a,b)=>a.d-b.d);
+    S.rows=rows;S.byDate=new Map(rows.map(r=>[r.date,r]));S.loaded=true;
+    recompute();
+    const dirtyNow=S.dirty;
+    renderAll();
+    if(!dirtyNow&&!S.hold)syncFormToDate();
+    setSync(rows.length+' readings · on this iPhone');
+  },e=>{S.loaded=true;setSync('Could not load readings',true);renderAll()});
+}
+start();
+})();
+</script>
+<script src="backup.js"></script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+
+
+</body></html>

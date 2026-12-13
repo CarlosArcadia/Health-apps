@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atlas"><meta name="theme-color" content="#F4F5F1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
+<title>Atlas</title>
+<style>
+body{margin:0;font:17px -apple-system,BlinkMacSystemFont,sans-serif;background:#F4F5F1;color:#1C2320;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}
+form{width:100%;max-width:360px;background:#fff;border:1px solid #D7DAD1;border-radius:14px;padding:24px}
+h1{font-size:22px;margin:0 0 6px}p{color:#586158;font-size:15px;margin:0 0 16px}
+input[type=password]{width:100%;box-sizing:border-box;font-size:18px;padding:12px;border:1px solid #D7DAD1;border-radius:10px}
+label{display:flex;gap:8px;align-items:center;font-size:15px;margin:12px 0;color:#586158}
+button{width:100%;font-size:17px;font-weight:600;padding:13px;border:0;border-radius:10px;background:#6E2740;color:#fff}
+#err{color:#A63A2C;font-size:15px;min-height:1.2em;margin:10px 0 0}
+</style></head><body>
+<form id="f" hidden><h1>Atlas</h1><p>Enter the passphrase to open this page.</p>
+<input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-label="Passphrase">
+<label><input id="rem" type="checkbox" checked> Remember on this device</label>
+<button id="go" type="submit">Open</button><div id="err" role="alert"></div></form>
+<script>
+(async()=>{
+const K='atlas.key',$=id=>document.getElementById(id);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function blob(){const r=await fetch('atlas.enc',{cache:'no-cache'}).catch(()=>caches.match('atlas.enc'));if(!r||!r.ok)throw new Error('Could not load the Atlas file. Connect to the internet once and try again.');return new Uint8Array(await r.arrayBuffer())}
+async function open(raw,b){
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(20,32)},key,b.slice(32));
+  const html=new TextDecoder().decode(pt);document.open();document.write(html);document.close();
+}
+async function derive(pass,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
+  return new Uint8Array(await crypto.subtle.exportKey('raw',k));
+}
+const hex=a=>[...a].map(x=>x.toString(16).padStart(2,'0')).join(''),unhex=s=>new Uint8Array(s.match(/../g).map(h=>parseInt(h,16)));
+let b;try{b=await blob()}catch(e){$('f').hidden=false;$('err').textContent=e.message;return}
+const saved=(()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}})();
+if(saved&&saved.salt===hex(b.slice(4,20))){try{await open(unhex(saved.key),b);return}catch(e){localStorage.removeItem(K)}}
+$('f').hidden=false;$('pw').focus();
+$('f').addEventListener('submit',async ev=>{
+  ev.preventDefault();$('err').textContent='';$('go').disabled=true;$('go').textContent='Opening…';
+  try{
+    const raw=await derive($('pw').value.trim(),b.slice(4,20));
+    try{await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(20,32)},await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']),b.slice(32))}
+    catch(e){throw new Error('Wrong passphrase.')}
+    if($('rem').checked)try{localStorage.setItem(K,JSON.stringify({salt:hex(b.slice(4,20)),key:hex(raw)}))}catch(e){}
+    await open(raw,b);
+  }catch(e){$('err').textContent=e.message||'Could not open.';$('go').disabled=false;$('go').textContent='Open'}
+});
+})();
+</script></body></html>
