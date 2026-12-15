@@ -12,11 +12,17 @@ function build(){
   const info=el('p',{cls:'footer-note',id:'bk-info'});
   const bBackup=el('button',{cls:'ghost',type:'button',id:'bk-save',text:'Back up now (JSON file)'});
   const bImport=el('button',{cls:'ghost',type:'button',id:'bk-pick',text:'Restore or import a file…'});
+  const bPaste=el('button',{cls:'ghost',type:'button',id:'bk-paste',text:'Paste copied data…'});
+  const pasteBox=el('div',{id:'bk-pastebox',hidden:''});
+  const ta=el('textarea',{rows:'6',id:'bk-ta','aria-label':'Pasted INR data',placeholder:'Paste the CSV or backup text here',style:'width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospace;font-size:13px'});
+  const bCheck=el('button',{cls:'ghost',type:'button',text:'Check pasted data'});
+  pasteBox.appendChild(ta);pasteBox.appendChild(el('div',{cls:'row-btns'},[bCheck]));
   const file=el('input',{type:'file',id:'bk-file',accept:'.json,.csv,.txt,.jsonl,application/json,text/csv,text/plain',hidden:''});
   const status=el('p',{cls:'sub',id:'bk-status',role:'status',style:'margin:8px 0 0'});
   const preview=el('div',{id:'bk-preview',hidden:''});
   box.appendChild(info);
-  box.appendChild(el('div',{cls:'row-btns'},[bBackup,bImport,file]));
+  box.appendChild(el('div',{cls:'row-btns'},[bBackup,bImport,bPaste,file]));
+  box.appendChild(pasteBox);
   box.appendChild(status);box.appendChild(preview);
   box.appendChild(el('p',{cls:'footer-note',text:'Your readings are stored only on this iPhone, inside this app. iOS can erase app data if the app is deleted or storage runs low, so save a backup to Files or iCloud Drive after each week of entries. "Restore or import" accepts a backup made here, or the CSV exported from the old INR Log artifact.'}));
   host.appendChild(box);
@@ -27,6 +33,11 @@ function build(){
     catch(e){status.textContent=e&&e.code==='declined'?'Backup cancelled.':'Backup failed: '+(e&&e.message||e);status.style.color=e&&e.code==='declined'?'':'var(--crit)'}
   });
   bImport.addEventListener('click',()=>{file.value='';file.click()});
+  bPaste.addEventListener('click',async()=>{pasteBox.hidden=false;try{const t=await navigator.clipboard.readText();if(t&&t.trim())ta.value=t}catch(e){}ta.focus()});
+  bCheck.addEventListener('click',()=>{
+    try{const r=S.parseBackup(ta.value,'Pasted data');if(!r.rows.length)throw new Error('No dated entries found in the pasted text.');pasteBox.hidden=true;showPreview(r)}
+    catch(e){status.textContent='Could not read the pasted text: '+(e&&e.message||e);status.style.color='var(--crit)'}
+  });
   file.addEventListener('change',async()=>{
     const f=file.files&&file.files[0];if(!f)return;
     try{const text=await f.text();showPreview(S.parseBackup(text,f.name))}
