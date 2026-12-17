@@ -861,15 +861,15 @@ function renderHist(){
   const rows=(S.ui.allDays?all:all.filter(r=>r.cc>0||r.penn>0)).reverse();
   $('histInfo').textContent=rows.length+' days listed · '+lab(from,true)+' – '+lab(to,true)+(rows.some(r=>r.cc==null&&r.corr>0)?' · * CoaguChek value you entered already corrected':'');
   $('btn-doseonly').setAttribute('aria-pressed',String(!S.ui.allDays));
-  const heads=[['Date','l',''],['CoaguChek','',''],['Penn','',''],['Lab-scale INR','',''],['Dose mg','',''],['7-day mg','','hm'],['Avg 7 d','',''],['Bac','','hm'],['Note','l','hm']];
+  const heads=[['Date','l',''],['CoaguChek','',''],['Penn','',''],['Lab-scale INR','',''],['Predicted','',''],['Dose mg','',''],['7-day mg','','hm'],['Avg 7 d','',''],['Bac','','hm'],['Note','l','hm']];
   const hr=h('tr');heads.forEach(x=>hr.appendChild(h('th',(x[1]+' '+x[2]).trim(),x[0])));
   const th=h('thead');th.appendChild(hr);t.appendChild(th);
   const tb=h('tbody');
-  if(!rows.length){const tr=h('tr');tr.appendChild(h('td','empty',S.loaded?'No readings in this range.':'Loading readings…',{colspan:'9'}));tb.appendChild(tr)}
+  if(!rows.length){const tr=h('tr');tr.appendChild(h('td','empty',S.loaded?'No readings in this range.':'Loading readings…',{colspan:'10'}));tb.appendChild(tr)}
   rows.slice(0,S.histN).forEach(r=>{
     const tr=h('tr','click',null,{tabindex:'0',role:'button','aria-label':'Edit day '+r.date});
     const labv=r.penn>0?r.penn:r.corr>0?r.corr:r.pred;
-    const cells=[[r.date,'l'],[r.cc>0?fmt(r.cc,1):r.corr>0?fmt(r.corr,2)+'*':'',''],[r.penn>0?fmt(r.penn,1):'',''],[labv!=null?fmt(labv,2):'',''],[r.dose!=null?fmt(r.dose,2):'',''],
+    const cells=[[r.date,'l'],[r.cc>0?fmt(r.cc,1):r.corr>0?fmt(r.corr,2)+'*':'',''],[r.penn>0?fmt(r.penn,1):'',''],[labv!=null?fmt(labv,2):'',''],[r.pred!=null?fmt(r.pred,2):'',''],[r.dose!=null?fmt(r.dose,2):'',''],
       [r.tot7!=null?fmt(r.tot7,2):'','hm'],[r.avg7!=null?fmt(r.avg7,2):'',''],[r.bactrim?'✓':'','hm'],[r.note||'','note hm']];
     cells.forEach(c=>tr.appendChild(h('td',c[1],c[0])));
     const go=()=>{fillFromRecord(r);showTab('add',false);$('add').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('f-cc').focus({preventScroll:true}),350)};
