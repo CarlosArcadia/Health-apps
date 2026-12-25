@@ -1,0 +1,1484 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Vitamin K Ledger</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vitamin K">
+<meta name="theme-color" content="#f5f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101614" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+</head><body>
+<style>
+/* Layout: a single working column — today's totals and 14-day chart on top, the food finder in the middle, the day's log below. */
+:root{
+  --bg:#f5f7f4; --surface:#fcfdfb; --ink:#18221d; --ink-2:#4a5650; --muted:#78837d; --line:#dfe4df;
+  --leaf:#2e6b45; --leaf-soft:#e3efe6;
+  --us:#2f62a8; --fr:#b8741a; --us-soft:#e6edf7; --fr-soft:#f6ecdd;
+  --warn:#9a5b00; --warn-soft:#fbf1df; --bad:#a3322a;
+  --display:"Literata",Georgia,"Times New Roman",serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101614; --surface:#141a19; --ink:#e6ece8; --ink-2:#b4bfb9; --muted:#87938c; --line:#2a3430;
+  --leaf:#7cc296; --leaf-soft:#1c2c23; --us:#5b8fdb; --fr:#c4862a; --us-soft:#1b2534; --fr-soft:#2c2316;
+  --warn:#e2a64b; --warn-soft:#2c2416; --bad:#e58077; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101614; --surface:#141a19; --ink:#e6ece8; --ink-2:#b4bfb9; --muted:#87938c; --line:#2a3430;
+  --leaf:#7cc296; --leaf-soft:#1c2c23; --us:#5b8fdb; --fr:#c4862a; --us-soft:#1b2534; --fr-soft:#2c2316;
+  --warn:#e2a64b; --warn-soft:#2c2416; --bad:#e58077; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font:650 clamp(26px,4vw,34px)/1.1 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 small{display:block;font:400 13px/1.4 var(--body);color:var(--muted);margin-top:6px;letter-spacing:0}
+h2{font:650 18px/1.2 var(--display);margin:0}
+.lbl{font:600 11px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:14px;min-width:0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-top:4px}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--leaf)}
+.tabpanel{display:grid;gap:20px}
+[hidden]{display:none!important}
+.zbtn{margin-left:8px;text-transform:none;letter-spacing:0;font-weight:500;vertical-align:middle}
+#zoom{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;gap:8px;
+  padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.zoom-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.zoom-head h2{margin:0;flex:0 1 auto}
+.zoom-head .status{flex:1 1 auto}
+.zoom-box{flex:1 1 auto;min-height:0;position:relative}
+.zoom-box svg{width:100%;height:100%}
+body.zoomed{overflow:hidden}
+#store-status{display:block}
+#hist-rows tr{cursor:pointer}
+#hist-rows tr:hover td{background:var(--bg)}
+.daypick{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.daypick button{padding:6px 10px}
+.editrow td{background:var(--leaf-soft)}
+.editrow input,.editrow select{padding:6px 8px;font-size:14px}
+.rowacts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+button.sm{padding:4px 9px;font-size:12.5px;border-radius:6px;white-space:nowrap}
+button.sm.danger-t{color:var(--bad)}
+.replacing{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--ink)}
+.hist-detail td{background:var(--bg);padding:6px 8px 12px}
+.hist-items{display:grid;gap:6px}
+.hist-item{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;font-size:13.5px}
+.hist-item input{width:76px;padding:4px 6px}
+@media (max-width:560px){.hist-item{grid-template-columns:1fr auto auto}.hist-item .hug{display:none}}
+.ghost.edit:hover{color:var(--leaf)}
+.pastday{display:block;margin-top:4px;font-size:12.5px;color:var(--warn)}
+input,select,button{font:inherit;color:inherit}
+input[type=date],input[type=text],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:8px 12px}
+button.primary{background:var(--leaf);border-color:var(--leaf);color:var(--surface);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.rc-pick{font-size:14px;padding:8px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.rc-pick.sel{border-color:var(--leaf);background:var(--leaf-soft)}
+.rc-pick.warn{border-color:var(--warn);background:var(--warn-soft);color:var(--warn);font-weight:600}
+.ghost{border:none;background:none;color:var(--muted);padding:4px 8px}
+.ghost:hover{color:var(--bad)}
+
+/* summary */
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.tot{border-radius:var(--r);padding:14px 16px;display:grid;gap:4px}
+.tot.day{background:var(--leaf-soft)}
+.orig{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}
+.tot .big{font:500 30px/1.1 var(--mono)}
+.tot .big span{font-size:16px;color:var(--ink-2)}
+.tot .sub{color:var(--ink-2);font-size:13px}
+.tot.tgt{border:1px solid var(--line)}
+.tgt-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tgt-row input{width:96px;font:500 24px var(--mono);padding:4px 8px}
+.tgt-row .num{color:var(--ink-2)}
+.meter{position:relative;height:8px;border-radius:4px;background:var(--surface);margin-top:6px;overflow:visible}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--leaf);max-width:100%}
+.meter .fill.over{background:var(--warn)}
+.meter .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.state-over{color:var(--warn);font-weight:600}
+.key{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sw.us{background:var(--us)} .sw.fr{background:var(--fr)} .sw.rc{background:var(--leaf)} .sw.est{background:var(--ink-2)}
+.chartbox{position:relative;min-width:0}
+.chartbox svg{width:100%;height:auto;display:block}
+.chartbox text{fill:var(--muted);font:11px var(--mono)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font:12px/1.4 var(--body);padding:6px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+
+/* finder */
+.searchrow{display:flex;gap:10px;flex-wrap:wrap}
+.searchrow input{flex:1 1 260px;font-size:16px;padding:10px 12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.col{display:grid;gap:6px;align-content:start;min-width:0}
+.col h3{margin:0;display:flex;align-items:center;gap:8px;font:600 13px/1.3 var(--body)}
+.res{display:grid;gap:4px;max-height:300px;overflow:auto;padding-right:2px}
+.opt{text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 10px;border-radius:8px;background:transparent;border:1px solid transparent}
+.opt:hover{background:var(--bg)}
+.opt[aria-pressed=true]{border-color:var(--leaf);background:var(--leaf-soft)}
+.opt .nm{min-width:0;overflow-wrap:anywhere}
+.opt .v{font:12px var(--mono);color:var(--ink-2);text-align:right;white-space:nowrap}
+.opt.skip .nm{color:var(--ink-2);font-style:italic}
+.opt .meta{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.none{padding:8px 10px;color:var(--muted);font-size:13px}
+.amount{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.field{display:grid;gap:4px}
+.field input{width:110px}
+.field select{max-width:min(340px,80vw)}
+.preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pv{border-radius:8px;padding:12px 14px;display:grid;gap:6px;border:1px solid var(--line)}
+.pv.us{border-left:4px solid var(--us)} .pv.fr{border-left:4px solid var(--fr)}
+.pv .res-line{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pv .pct{font:500 22px var(--mono)}
+.pv .parts{font:12px var(--mono);color:var(--ink-2)}
+.flag{font-size:12px;line-height:1.35;padding:4px 8px;border-radius:6px;background:var(--warn-soft);color:var(--warn)}
+.addrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* log */
+.tablebox{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:600 11px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+td .fr-name{color:var(--ink-2);font-size:13px}
+.empty{color:var(--muted);padding:12px 0}
+.u{text-transform:none;letter-spacing:0}
+.totrow td{font-weight:600;border-top:2px solid var(--ink-2);border-bottom:none}
+.builder{display:grid;gap:12px;padding:14px;border-radius:var(--r);background:var(--bg);border:1px dashed var(--line)}
+.field.grow{flex:1 1 240px}.field.grow input{width:100%}
+#rc-q,#rc-filter{width:100%;font-size:16px;padding:10px 12px}
+.rc-sum{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}
+.rc-sum b{font:500 18px var(--mono)}
+.rcl{display:grid;gap:8px}
+.rci{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.rci .nm{font-weight:600;overflow-wrap:anywhere}
+.rci .meta{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.rci .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rci .acts button{padding:5px 10px;font-size:13px}
+.danger{color:var(--bad);border-color:var(--bad)}
+.est-in{display:grid;gap:10px}
+.est-in textarea{width:100%;min-height:64px;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
+.photo-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.photo-btn{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface)}
+.photo-btn input{position:absolute;width:1px;height:1px;opacity:0}
+.photo-btn:focus-within{outline:2px solid var(--leaf);outline-offset:2px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.est-tbl select{max-width:min(320px,60vw);font-size:13px;padding:6px 8px}
+.est-tbl input{width:80px;padding:6px 8px}
+.est-msg{font-size:14px;color:var(--ink-2)}
+.tgtrow td{border-bottom:none;padding-top:4px;color:var(--ink-2)}
+.status{font-size:12.5px;color:var(--muted)}
+.notes{font-size:13px;color:var(--ink-2);display:grid;gap:8px;max-width:75ch}
+.notes p{margin:0}
+@media (prefers-reduced-motion:no-preference){.opt,.pv{transition:background .15s,border-color .15s}}
+@media (max-width:700px){input,select,textarea,.editrow input,.editrow select,.est-in textarea{font-size:16px!important}.tgt-row input{font-size:24px!important}}
+#offline-status{display:block}
+#offline-status.ok{color:var(--leaf);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Vitamin K Ledger<small>Phylloquinone (K1) + menaquinones (K2). 100% = 120 µg, the US Adequate Intake for adult men.</small></h1>
+    <div class="daypick" id="day-pick-wrap">
+      <label class="lbl" for="day">Day</label>
+      <button id="day-prev" aria-label="Previous day">‹</button>
+      <input type="date" id="day">
+      <button id="day-next" aria-label="Next day">›</button>
+      <button id="day-today">Today</button>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tb-food" aria-controls="tab-food" data-tab="food">Food &amp; vitamin K</button>
+    <button role="tab" id="tb-med" aria-controls="tab-med" data-tab="med">Warfarin &amp; INR</button>
+    <button role="tab" id="tb-hist" aria-controls="tab-hist" data-tab="hist">History</button>
+  </nav>
+  <div><span class="status" id="store-status">Opening storage…</span><span class="status" id="offline-status" role="status">Preparing offline copy…</span></div>
+  <div class="replacing" id="bk-banner" hidden></div>
+
+  <div class="tabpanel" id="tab-food" role="tabpanel" aria-labelledby="tb-food">
+  <section class="panel" aria-labelledby="sumh">
+    <div class="addrow"><h2 id="sumh">Day total</h2></div>
+    <div class="summary">
+      <div class="tot day"><span class="lbl">Vitamin K eaten <span id="tot-day"></span></span><div class="big num" id="tot">–</div><div class="sub" id="tot-sub">No items yet</div>
+        <div class="meter" aria-hidden="true"><div class="fill" id="meter-fill"></div><div class="tick" id="meter-tick"></div></div></div>
+      <div class="tot tgt"><label class="lbl" for="target">Daily target (% of 120 <span class="u">µg</span>)</label>
+        <div class="tgt-row"><input type="number" id="target" min="1" max="1000" step="1" inputmode="numeric" value="55"><span class="num" id="target-ug">= 66 µg</span></div>
+        <div class="sub" id="target-sub">Nothing eaten yet</div></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="addh">
+    <h2 id="addh">Add a food</h2>
+    <div class="replacing" id="repl-bar" hidden><span id="repl-text"></span><button id="repl-cancel">Cancel change</button></div>
+    <div class="searchrow">
+      <input type="text" id="q" placeholder="Search in English or French, e.g. tomato raw, épinard cuit" autocomplete="off" aria-label="Search foods">
+    </div>
+    <p class="status" style="margin:0">Click a food to select it with that origin, US or French, or one of your recipes. Each logged item uses the one source you selected; click a selected item again to unselect it.</p>
+    <div class="col" id="rc-hits" hidden><h3><i class="sw rc"></i>My recipes</h3><div class="res" id="res-rc" role="listbox" aria-label="Recipe matches"></div></div>
+    <div class="cols">
+      <div class="col"><h3><i class="sw us"></i>US · USDA FoodData Central</h3><div class="res" id="res-us" role="listbox" aria-label="US matches"></div></div>
+      <div class="col"><h3><i class="sw fr"></i>France · ANSES Ciqual 2025</h3><div class="res" id="res-fr" role="listbox" aria-label="French matches"></div></div>
+    </div>
+    <div class="amount">
+      <div class="field"><label class="lbl" for="grams">Amount (g or ml)</label><input type="number" id="grams" min="0" step="any" value="100" inputmode="decimal"></div>
+      <div class="field"><label class="lbl" for="portion">or a portion (US foods and recipes)</label><select id="portion"><option value="">Select a US food to see portions</option></select></div>
+    </div>
+    <div class="preview" id="preview"></div>
+    <div class="addrow">
+      <span class="status" id="add-note">Select a food or one of your recipes.</span>
+      <button class="primary" id="add" disabled>Add to log</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="esth" id="est-panel">
+    <h2 id="esth">Estimate a dish from a photo</h2>
+    <p class="status" style="margin:0">Take a photo of the plate or its ingredients, or describe the dish from the menu. Claude lists the likely ingredients with estimated weights, and each is matched to the food databases. Check the weights and matches before logging; photo estimates are rough.</p>
+    <div class="est-in">
+      <div class="photo-row">
+        <label class="photo-btn" id="photo-lbl"><input type="file" id="photo" accept="image/*" multiple>Add photo</label>
+        <div class="thumbs" id="thumbs"></div>
+        <button class="ghost" id="photo-clear" hidden>Clear photos</button>
+      </div>
+      <label class="lbl" for="est-desc">Description or menu text (optional)</label>
+      <textarea id="est-desc" placeholder="e.g. Salade niçoise, large restaurant portion, olive oil dressing"></textarea>
+      <div class="addrow"><span class="status" id="est-status">Add a photo or a description.</span>
+        <span style="display:flex;gap:8px"><button id="est-stop" hidden>Stop</button><button class="primary" id="est-go" disabled>Estimate ingredients</button></span></div>
+    </div>
+    <div id="est-out" hidden>
+      <div class="addrow"><h3 style="margin:0;font:650 16px var(--display)" id="est-dish"></h3><span class="est-msg" id="est-caveat"></span></div>
+      <div class="tablebox"><table class="est-tbl">
+        <thead><tr><th>Ingredient (Claude's estimate)</th><th>Database match</th><th class="n">Grams</th><th class="n">Vitamin K <span class="u">µg</span></th></tr></thead>
+        <tbody id="est-rows"></tbody>
+      </table></div>
+      <div class="rc-sum" id="est-sum"></div>
+      <div class="addrow"><span class="status" id="est-note"></span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap"><button id="est-save">Save as recipe</button><button class="primary" id="est-log">Add to log</button></span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="logh">
+    <div class="addrow"><h2 id="logh">Log for <span id="log-day"></span></h2><span class="status" id="log-flash"></span></div>
+    <div class="tablebox"><table>
+      <thead><tr><th>Food</th><th>Origin</th><th class="n">Amount</th><th class="n">Vitamin K <span class="u">µg</span></th><th class="n">% of 120 <span class="u">µg</span></th><th></th></tr></thead>
+      <tbody id="log"></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="rch">
+    <div class="addrow"><h2 id="rch">My recipes</h2><button id="rc-new">New recipe</button></div>
+    <div class="builder" id="rc-builder" hidden>
+      <div class="amount">
+        <div class="field grow"><label class="lbl" for="rc-name">Recipe name</label><input type="text" id="rc-name" placeholder="e.g. Lentil soup with spinach" autocomplete="off"></div>
+        <div class="field"><label class="lbl" for="rc-serv">Servings (optional)</label><input type="number" id="rc-serv" min="1" step="1" inputmode="numeric"></div>
+        <div class="field"><label class="lbl" for="rc-cooked">Cooked weight, g (optional)</label><input type="number" id="rc-cooked" min="1" step="any" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label class="lbl" for="rc-q">Add an ingredient</label><input type="text" id="rc-q" placeholder="Search US and French foods" autocomplete="off"></div>
+      <div class="cols">
+        <div class="col"><h3><i class="sw us"></i>US · USDA</h3><div class="res" id="rc-res-us"></div></div>
+        <div class="col"><h3><i class="sw fr"></i>France · Ciqual</h3><div class="res" id="rc-res-fr"></div></div>
+      </div>
+      <div class="rc-pick" id="rc-pick" role="status"></div>
+      <div class="amount">
+        <div class="field"><label class="lbl" for="rc-g">Grams</label><input type="number" id="rc-g" min="0" step="any" value="100" inputmode="decimal"></div>
+        <div class="field"><label class="lbl" for="rc-portion">or a household portion</label><select id="rc-portion"><option value="">Select a US food to see portions</option></select></div>
+        <button class="primary" id="rc-add-ing">Add ingredient</button>
+      </div>
+      <div class="tablebox"><table>
+        <thead><tr><th>Ingredient</th><th>Origin</th><th class="n">Grams</th><th class="n">Vitamin K <span class="u">µg</span></th><th class="n">% of 120 <span class="u">µg</span></th><th></th></tr></thead>
+        <tbody id="rc-ings"></tbody>
+      </table></div>
+      <div class="rc-sum" id="rc-sum"></div>
+      <div class="addrow"><span class="status" id="rc-note">Name the recipe and add at least one ingredient.</span>
+        <span style="display:flex;gap:8px"><button id="rc-cancel">Cancel</button><button class="primary" id="rc-save" disabled>Save recipe</button></span></div>
+    </div>
+    <input type="text" id="rc-filter" placeholder="Find a recipe by name or ingredient" autocomplete="off" aria-label="Find a recipe">
+    <div class="rcl" id="rc-list"></div>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-med" role="tabpanel" aria-labelledby="tb-med" hidden>
+  <section class="panel" aria-labelledby="medh">
+    <h2 id="medh">Warfarin and INR for <span id="med-day"></span><span class="pastday" id="med-past" hidden>You are viewing a past day. Use the day picker at the top to change days.</span></h2>
+    <div class="amount">
+      <div class="field"><label class="lbl" for="warf">Warfarin taken (mg)</label><input type="number" id="warf" min="0" step="0.25" inputmode="decimal" placeholder="e.g. 5"></div>
+      <span class="status" id="warf-note">Doses are in milligrams, as on the tablet.</span>
+    </div>
+    <div class="amount">
+      <div class="field"><label class="lbl" for="inr-v">INR</label><input type="number" id="inr-v" min="0.5" max="15" step="0.1" inputmode="decimal" placeholder="e.g. 2.4"></div>
+      <div class="field"><label class="lbl" for="inr-src">Source</label><select id="inr-src"><option value="lab">Lab</option><option value="cc">CoaguChek</option></select></div>
+      <div class="field"><label class="lbl" for="inr-t">Time (optional)</label><input type="time" id="inr-t"></div>
+      <div class="field grow"><label class="lbl" for="inr-n">Note (optional)</label><input type="text" id="inr-n" placeholder="e.g. dose changed after this" autocomplete="off"></div>
+      <button id="inr-add">Add INR</button>
+    </div>
+    <span class="status" id="inr-note"></span>
+    <div class="field"><label class="lbl" for="med-note-in">Note for this day (optional)</label><input type="text" id="med-note-in" placeholder="e.g. antibiotic, dose missed, new plan" autocomplete="off" style="width:100%"></div>
+    <div class="tablebox"><table>
+      <thead><tr><th>Time</th><th class="n">INR</th><th>Source</th><th>Note</th><th></th></tr></thead>
+      <tbody id="inr-list"></tbody>
+    </table></div>
+    <div class="builder" id="imp-box">
+      <span class="lbl">Import past records from a photo</span>
+      <p class="status" style="margin:0">Photograph your notebook or lab printout. Claude transcribes the dates, warfarin doses, INR values and comments into a table you can check and correct before anything is saved.</p>
+      <div class="photo-row">
+        <label class="photo-btn"><input type="file" id="imp-photo" accept="image/*" multiple>Add photo of records</label>
+        <div class="thumbs" id="imp-thumbs"></div>
+        <button class="ghost" id="imp-clear" hidden>Clear photos</button>
+      </div>
+      <div class="amount">
+        <div class="field"><label class="lbl" for="imp-src">INR source when the record does not say</label><select id="imp-src"><option value="cc">CoaguChek</option><option value="lab">Lab</option></select></div>
+      </div>
+      <div class="addrow"><span class="status" id="imp-status">Add one or more photos of your records.</span>
+        <span style="display:flex;gap:8px"><button id="imp-stop" hidden>Stop</button><button class="primary" id="imp-go" disabled>Transcribe</button></span></div>
+      <div id="imp-out" hidden>
+        <div class="tablebox"><table class="est-tbl">
+          <thead><tr><th></th><th>Date</th><th>Warfarin mg</th><th>INR</th><th>Source</th><th>Note</th><th></th></tr></thead>
+          <tbody id="imp-rows"></tbody>
+        </table></div>
+        <div class="addrow"><span class="status" id="imp-note"></span><button class="primary" id="imp-save" disabled>Import checked rows</button></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-hist" role="tabpanel" aria-labelledby="tb-hist" hidden>
+  <section class="panel" aria-labelledby="histh">
+    <div class="addrow"><h2 id="histh">History</h2>
+      <div class="field" style="grid-auto-flow:column;align-items:center;gap:8px"><label class="lbl" for="hist-n">Period</label>
+        <select id="hist-n"><option value="14">Last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="180">Last 6 months</option></select></div></div>
+    <p class="status" style="margin:0">Tap a bar or point to open that day. In the table below, tap a row to see and edit that day's food.</p>
+    <div>
+      <div class="addrow"><span class="lbl">Vitamin K, <span class="u">µg</span> per day <button class="sm zbtn" data-zoom="vk">Full size</button></span>
+        <div class="legend"><span class="key" style="color:var(--warn)">—— target</span><span class="key">- - - 120 <span class="u">µg</span> (100%)</span></div></div>
+      <div class="chartbox" id="chart"></div>
+    </div>
+    <div>
+      <div class="addrow"><span class="lbl">Warfarin, mg per day <button class="sm zbtn" data-zoom="warf">Full size</button></span><span class="status" id="warf-stat"></span></div>
+      <div class="chartbox" id="warf-chart"></div>
+    </div>
+    <div>
+      <div class="addrow"><span class="lbl">INR readings <button class="sm zbtn" data-zoom="inr">Full size</button></span>
+        <div class="legend"><span class="key"><i class="sw us" style="border-radius:50%"></i>Lab</span><span class="key"><i class="sw fr"></i>CoaguChek</span><span class="key"><i class="sw" style="background:var(--leaf-soft);border:1px solid var(--leaf)"></i>Target range</span></div></div>
+      <div class="amount" style="margin-bottom:6px">
+        <div class="field"><label class="lbl" for="inr-lo">Target INR from</label><input type="number" id="inr-lo" min="0.5" max="10" step="0.1" value="2.5" inputmode="decimal" style="width:80px"></div>
+        <div class="field"><label class="lbl" for="inr-hi">to</label><input type="number" id="inr-hi" min="0.5" max="10" step="0.1" value="3.5" inputmode="decimal" style="width:80px"></div>
+        <span class="status" id="inr-range-stat"></span>
+      </div>
+      <div class="chartbox" id="inr-chart"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="dayth">
+    <h2 id="dayth">Day by day</h2>
+    <div class="tablebox"><table>
+      <thead><tr><th>Date</th><th class="n">Vitamin K <span class="u">µg</span></th><th class="n">% of 120 <span class="u">µg</span></th><th class="n">Warfarin mg</th><th class="n">INR</th><th>Note</th><th></th></tr></thead>
+      <tbody id="hist-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="exph">
+    <h2 id="exph">Export your data</h2>
+    <p class="status" style="margin:0">Everything you have logged: daily totals with warfarin and INR, every food item, INR readings and recipes.</p>
+    <div class="amount" id="exp-row">
+      <button class="primary" id="exp-xlsx">Excel workbook (.xlsx)</button>
+      <div class="field"><label class="lbl" for="exp-which">or one table as CSV</label>
+        <select id="exp-which"><option value="summary">Daily summary</option><option value="food">Food log</option><option value="inr">INR readings</option><option value="rec">Recipes</option></select></div>
+      <button id="exp-csv">Export CSV</button>
+    </div>
+    <span class="status" id="exp-note"></span>
+  </section>
+  </div>
+
+  <div id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoom-title" hidden>
+    <div class="zoom-head"><h2 id="zoom-title"></h2><span class="status" id="zoom-sub"></span><button id="zoom-close">Close</button></div>
+    <div class="chartbox zoom-box" id="zoom-box"></div>
+  </div>
+
+  <section class="notes" aria-label="About the data">
+    <p><b>What is counted.</b> US values are phylloquinone plus menaquinone-4, the only K2 form USDA reports. French values are vitamin K1 plus vitamin K2 as reported by Ciqual. Dihydrophylloquinone, from hydrogenated oils, is excluded. A missing K2 value counts as zero, so K2-rich foods such as aged cheeses may be undercounted, and natto is in neither database.</p>
+    <p><b>Flags.</b> “Copied from USDA” marks Ciqual values that come from the USDA 2014 release, so they are not independent French measurements. FNDDS zeros may stand for missing data. Ciqual values below the detection limit and “traces” count as zero.</p>
+    <p><b>Recipes.</b> A recipe's vitamin K is the sum of its ingredients. Per 100 g is calculated on the cooked weight if you enter it, otherwise on the total raw weight of the ingredients. Logged recipe items keep the value they had when logged, so editing a recipe later does not change past days.</p>
+    <p><b>Warfarin and INR.</b> Doses and INR readings are stored with each day, on this iPhone only, and are included in the export and the backup. The INR chart shows lab results as circles and CoaguChek readings as squares.</p>
+    <p><b>Offline use.</b> The app, both food databases and your entries are stored on this iPhone, so it opens and saves without a connection. The line “Ready to use without internet” at the top confirms the copy is complete. iOS can erase app data if the icon is deleted, so save a backup from the History tab regularly.</p>
+    <p><b>Sources.</b> USDA FoodData Central: Foundation Foods (April 2026), SR Legacy (April 2018), FNDDS 2021–2023. ANSES Ciqual 2025 table (November 2025). Values are per 100 g edible portion and scale linearly with the amount.</p>
+  </section>
+</div>
+
+<script src="store.js"></script>
+<script>
+(() => {
+const REF = 120;
+const SRC = {F:'Foundation', S:'SR Legacy', N:'FNDDS', C:'Ciqual'};
+const CONF = {A:'lab analysis, high confidence', B:'good confidence', C:'moderate confidence', D:'calculated, low confidence'};
+const $ = id => document.getElementById(id);
+const fmt = x => x == null ? '–' : (x < 10 ? x.toFixed(1) : Math.round(x).toString());
+const pct = ug => ug == null ? '–' : (ug/REF*100 < 10 ? (ug/REF*100).toFixed(1) : Math.round(ug/REF*100)) + '%';
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const words = s => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+const stem = w => w.length > 4 && w.endsWith('oes') ? w.slice(0,-2) : w.length > 4 && /[^aeiou]ies$/.test(w) ? w.slice(0,-3)+'y' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0,-1) : w;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+
+let US = [], FR = [], selUS = null, selFR = null, selRC = null, offUS = false, offFR = false, lastQ = '';
+let recipes = {};   // id -> {id, name, servings, cookedG, ings:[{o,id,name,g,ug}], updated}
+let days = {};          // date -> {date, entries}
+let store = null;       // {save(date, doc)}
+let day = todayISO();
+let target = 55;   // % of 120 µg
+let inrLo = 2.5, inrHi = 3.5;   // INR target range
+$('day').value = day;
+
+/* ---------- per-100 g math ---------- */
+function usPer100(f){ // [src,id,name,k1,mk4,dk,portions]
+  if (f[3] == null) return null;
+  return f[3] + (f[4] || 0);
+}
+function frVal(v, flag){ if (v == null) return null; return (flag === 'lt' || flag === 'tr') ? 0 : v; }
+function frPer100(f){ // [code,en,fr,k1,k1flag,conf,copied,k2,k2flag]
+  const k1 = frVal(f[3], f[4]); if (k1 == null) return null;
+  return k1 + (frVal(f[7], f[8]) || 0);
+}
+
+/* ---------- recipe math ---------- */
+function rcStats(r){
+  let raw = 0, ug = 0, nodata = 0;
+  for (const i of r.ings || []){ raw += i.g; if (i.ug != null) ug += i.ug; else nodata++; }
+  const w = r.cookedG > 0 ? r.cookedG : raw;
+  return {raw, w, ug, nodata, per100: w > 0 ? ug/w*100 : null, serving: r.servings > 0 ? w/r.servings : null};
+}
+function searchRecipes(q){
+  const qt = words(q); if (!qt.length) return [];
+  return Object.values(recipes).map(r => {
+    const nw = words(r.name), iw = words((r.ings||[]).map(i => i.name).join(' '));
+    let ok = true, s = nw.length;
+    for (const t of qt){ const st = stem(t);
+      const inName = nw.some(w => w.startsWith(t) || w.startsWith(st));
+      const inIng = iw.some(w => w.startsWith(t) || w.startsWith(st));
+      if (!inName && !inIng){ ok = false; break; } if (!inName) s += 5; }
+    return ok ? [s, r] : null;
+  }).filter(Boolean).sort((a,b) => a[0]-b[0]).slice(0,6).map(x => x[1]);
+}
+
+/* ---------- search ---------- */
+function index(list, nameFn, primFn){ return list.map(f => ({f, w: words(nameFn(f)), len: words(primFn(f)).length})); }
+let IUS = [], IFR = [];
+function search(idx, q, per100, n=10){
+  const qt = words(q); if (!qt.length) return [];
+  const out = [];
+  for (const it of idx){
+    let ok = true;
+    let exact = 0;
+    for (const t of qt){
+      const st = stem(t);
+      if (!it.w.some(w => w.startsWith(t) || w.startsWith(st) || stem(w) === st)){ ok = false; break; }
+      if (it.w.some(w => stem(w) === st)) exact++;
+    }
+    if (!ok) continue;
+    let s = it.len - 2*exact;
+    if (it.w[0].startsWith(qt[0])) s -= 3;
+    if (it.w.includes('raw') || it.w.includes('cru') || it.w.includes('crue')) s -= 0.5;
+    if (it.w.includes('average') || it.w.includes('moyen') || it.w.includes('nfs')) s -= 1;
+    if (per100(it.f) == null) s += 6;
+    out.push([s, it.f]);
+  }
+  out.sort((a,b) => a[0]-b[0]);
+  return out.slice(0,n).map(x => x[1]);
+}
+
+function renderResults(){
+  const q = $('q').value.trim();
+  const ru = search(IUS, q, usPer100), rf = search(IFR, q, frPer100);
+  const rr = searchRecipes(q);
+  if (q !== lastQ){ selUS = selFR = selRC = null; lastQ = q; }
+  if (selRC && !rr.includes(selRC)) selRC = null;
+  $('rc-hits').hidden = !rr.length;
+  $('res-rc').innerHTML = rr.map((r,i) => { const st = rcStats(r);
+    return `<button class="opt" role="option" data-i="${i}" aria-pressed="${r===selRC}"><span class="nm">${esc(r.name)}</span><span class="v">${st.per100==null?'no data':fmt(st.per100)+' µg/100g'}</span><span class="meta">${(r.ings||[]).length} ingredients · ${fmt(st.w)} g${st.serving?` · ${r.servings} servings`:''}</span></button>`; }).join('');
+  $('res-rc').onclick = e => { const b = e.target.closest('.opt'); if (!b) return;
+    const r = rr[+b.dataset.i]; selRC = (selRC === r) ? null : r; if (selRC) selUS = selFR = null; renderResults(); };
+  if (selUS && !ru.includes(selUS)) selUS = null;
+  if (selFR && !rf.includes(selFR)) selFR = null;
+  const skip = (side, off) => `<button class="opt skip" data-side="${side}" data-skip="1" aria-pressed="${off}"><span class="nm">Don't log a ${side==='us'?'US':'French'} value</span><span class="v"></span></button>`;
+  $('res-us').innerHTML = !q ? '<div class="none">Type a food to see USDA matches.</div>' : (ru.length ? ru.map((f,i) => {
+    const v = usPer100(f);
+    const meta = [SRC[f[0]], f[4] != null ? 'K2 (MK-4) measured' : 'no K2 data'];
+    return `<button class="opt" role="option" data-side="us" data-i="${i}" aria-pressed="${f===selUS}"><span class="nm">${esc(f[2])}</span><span class="v">${v==null?'no data':fmt(v)+' µg/100g'}</span><span class="meta">${meta.join(' · ')}</span></button>`;
+  }).join('') : '<div class="none">No USDA match. Try fewer or different words.</div>');
+  $('res-fr').innerHTML = !q ? '<div class="none">Type a food to see Ciqual matches.</div>' : (rf.length ? rf.map((f,i) => {
+    const v = frPer100(f);
+    const meta = [];
+    if (f[3] != null) meta.push(f[6] ? 'copied from USDA' : (CONF[f[5]] || 'Ciqual'));
+    meta.push(f[7] != null ? 'K2 reported' : 'no K2 data');
+    return `<button class="opt" role="option" data-side="fr" data-i="${i}" aria-pressed="${f===selFR}"><span class="nm">${esc(f[1])}<br><span style="color:var(--muted);font-size:12.5px">${esc(f[2])}</span></span><span class="v">${v==null?'no data':(f[4]==='lt'?'< '+f[3]:fmt(v))+' µg/100g'}</span><span class="meta">${meta.join(' · ')}</span></button>`;
+  }).join('') : '<div class="none">No Ciqual match. Try the French name.</div>');
+  $('res-us').onclick = e => { const b = e.target.closest('.opt'); if (!b) return;
+    const f = ru[+b.dataset.i]; selUS = (selUS === f) ? null : f; if (selUS) selFR = selRC = null; renderResults(); };
+  $('res-fr').onclick = e => { const b = e.target.closest('.opt'); if (!b) return;
+    const f = rf[+b.dataset.i]; selFR = (selFR === f) ? null : f; if (selFR) selUS = selRC = null; renderResults(); };
+  renderPortions(); renderPreview();
+}
+
+let portionFor = null;
+function renderPortions(){
+  const key = selUS || selRC || (selFR ? 'fr' : null);
+  if (portionFor === key) return;
+  portionFor = key;
+  if (selRC){ const st = rcStats(selRC), w = Math.round(st.w*10)/10;
+    $('portion').innerHTML = '<option value="">Grams entered</option>' + `<option value="${w}">Whole recipe (${w} g)</option>` +
+      (st.serving ? `<option value="${Math.round(st.serving*10)/10}">1 serving (${Math.round(st.serving*10)/10} g)</option>` : '');
+    return; }
+  const p = selUS ? selUS[6] : [];
+  $('portion').innerHTML = !selUS ? (selFR ? '<option value="">Ciqual lists no portions; enter grams</option>' : '<option value="">Select a US food or recipe to see portions</option>') :
+    p.length ? '<option value="">Grams entered</option>' + p.map(x => `<option value="${x[1]}">${esc(x[0])} (${x[1]} g)</option>`).join('') : '<option value="">No portions listed</option>';
+}
+$('portion').onchange = () => { if ($('portion').value){ $('grams').value = $('portion').value; renderPreview(); } };
+$('grams').oninput = () => { $('portion').value = ''; renderPreview(); };
+
+function r_cooked(r){ return r.cookedG > 0 ? ' (cooked weight)' : ''; }
+function grams(){ const g = parseFloat($('grams').value); return isFinite(g) && g > 0 ? g : 0; }
+
+function calc(){
+  const g = grams();
+  const u = selUS ? usPer100(selUS) : null, f = selFR ? frPer100(selFR) : null;
+  const rp = selRC ? rcStats(selRC).per100 : null;
+  return {g, us: selUS && u != null ? u*g/100 : null, fr: selFR && f != null ? f*g/100 : null, rc: selRC && rp != null ? rp*g/100 : null};
+}
+
+function renderPreview(){
+  const c = calc(), out = [];
+  if (selUS){
+    const f = selUS, flags = [];
+    if (f[3] == null) flags.push('USDA has no vitamin K value for this food.');
+    if (f[0] === 'N' && f[3] === 0) flags.push('FNDDS lists 0, which may mean missing data.');
+    if (f[3] != null && f[4] == null) flags.push('No K2 (MK-4) measured; K1 only.');
+    out.push(`<div class="pv us"><span class="lbl">US · ${SRC[f[0]]}</span><div class="res-line"><span class="pct num">${pct(c.us)}</span><span class="num">${fmt(c.us)} µg</span></div>
+      <div class="parts">per 100 g: K1 ${fmt(f[3])} · MK-4 ${f[4]==null?'n/a':fmt(f[4])}${f[5]?` · dihydro-K1 ${fmt(f[5])} (not counted)`:''}</div>${flags.map(x=>`<div class="flag">${x}</div>`).join('')}</div>`);
+  }
+  if (selFR){
+    const f = selFR, flags = [];
+    if (f[3] == null) flags.push('Ciqual has no vitamin K1 value for this food.');
+    if (f[6]) flags.push('K1 copied from USDA (2014), not a French measurement.');
+    if (f[3] != null && f[5] === 'D') flags.push('Calculated value, low confidence.');
+    if (f[4] === 'lt') flags.push(`K1 below detection limit (< ${f[3]} µg/100 g), counted as 0.`);
+    const k2 = f[7] == null ? 'n/a' : (f[8]==='tr' ? 'traces' : f[8]==='lt' ? '< '+f[7] : fmt(f[7]));
+    out.push(`<div class="pv fr"><span class="lbl">France · Ciqual${f[3]!=null&&!f[6]&&CONF[f[5]]?' · '+CONF[f[5]]:''}</span><div class="res-line"><span class="pct num">${pct(c.fr)}</span><span class="num">${fmt(c.fr)} µg</span></div>
+      <div class="parts">per 100 g: K1 ${f[4]==='lt'?'< '+f[3]:fmt(f[3])} · K2 ${k2}</div>${flags.map(x=>`<div class="flag">${x}</div>`).join('')}</div>`);
+  }
+  if (selRC){
+    const st = rcStats(selRC), flags = [];
+    if (st.nodata) flags.push(`${st.nodata} ingredient${st.nodata>1?'s have':' has'} no vitamin K data, counted as 0.`);
+    out.push(`<div class="pv" style="border-left:4px solid var(--leaf)"><span class="lbl">My recipe</span><div class="res-line"><span class="pct num">${pct(c.rc)}</span><span class="num">${fmt(c.rc)} µg</span></div>
+      <div class="parts">per 100 g: ${fmt(st.per100)} µg · whole recipe ${fmt(st.ug)} µg in ${fmt(st.w)} g${r_cooked(selRC)}</div>${flags.map(x=>`<div class="flag">${x}</div>`).join('')}</div>`);
+  }
+  $('preview').innerHTML = out.join('');
+  const any = selUS || selFR || selRC;
+  $('add').disabled = !(any && c.g > 0);
+  $('add-note').textContent = !any ? 'Select a food or one of your recipes.' : !c.g ? 'Enter an amount in grams.' : replaceAt ? `Replaces the item with ${c.g} g of the selected food.` : `Adds ${c.g} g to ${niceDay(day)}.`;
+}
+
+/* ---------- log ---------- */
+function niceDay(d){ return d === todayISO() ? 'today' : new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }
+function entries(d){ return (days[d] && days[d].entries) || []; }
+// One value per item: the origin the user selected (older items logged with both use the US value).
+function item(x){
+  if (x.us) return {name: x.us.name, origin: 'us', ug: x.us.ug};
+  if (x.fr) return {name: x.fr.name, origin: 'fr', ug: x.fr.ug};
+  if (x.rc) return {name: x.rc.name, origin: 'rc', ug: x.rc.ug};
+  if (x.est) return {name: x.est.name, origin: 'est', ug: x.est.ug};
+  return {name: '?', origin: null, ug: null};
+}
+function totals(d){
+  const e = entries(d); let ug = 0, nodata = 0;
+  for (const x of e){ const it = item(x); if (it.ug != null) ug += it.ug; else nodata++; }
+  return {ug, nodata, n: e.length};
+}
+function renderDay(){
+  $('log-day').textContent = niceDay(day);
+  const t = totals(day);
+  $('tot-day').textContent = niceDay(day);
+  $('tot').innerHTML = t.n ? `${pct(t.ug)} <span>${fmt(t.ug)} µg</span>` : '–';
+  $('tot-sub').textContent = !t.n ? 'No items yet' : `${t.n} item${t.n>1?'s':''}` + (t.nodata ? ` · ${t.nodata} with no vitamin K data, counted as 0` : '');
+  const tug = target/100*REF, eatenPct = t.ug/REF*100;
+  if (document.activeElement !== $('target')) $('target').value = target;
+  $('target-ug').textContent = `= ${fmt(tug)} µg`;
+  const diff = target - eatenPct;
+  $('target-sub').innerHTML = !t.n ? 'Nothing eaten yet' : Math.abs(diff) < 0.05 ? 'Exactly on target' :
+    diff > 0 ? `${diff < 10 ? diff.toFixed(1) : Math.round(diff)}% left to reach target (${fmt(tug - t.ug)} µg)` :
+    `<span class="state-over">Over target by ${-diff < 10 ? (-diff).toFixed(1) : Math.round(-diff)}% (${fmt(t.ug - tug)} µg)</span>`;
+  const scale = Math.max(target, eatenPct) * 1.15 || 1;
+  $('meter-fill').style.width = (eatenPct/scale*100) + '%';
+  $('meter-fill').classList.toggle('over', eatenPct > target);
+  $('meter-tick').style.left = `calc(${target/scale*100}% - 1px)`;
+  const e = entries(day);
+  $('log').innerHTML = e.length ? e.map((x,i) => { const it = item(x);
+    if (editFood === i) return `<tr class="editrow"><td>${esc(it.name)}</td>
+    <td><label class="lbl" for="ef-date">Date</label><br><input type="date" id="ef-date" value="${day}"></td>
+    <td class="n"><label class="lbl" for="ef-g">Grams</label><br><input type="number" id="ef-g" min="0" step="any" inputmode="decimal" value="${x.g}" style="width:80px"></td>
+    <td class="n num" id="ef-ug">${it.ug!=null ? fmt(it.ug) : 'no data'}</td><td class="n num" id="ef-pct">${it.ug!=null ? pct(it.ug) : '–'}</td>
+    <td class="n"><span class="rowacts"><button class="primary" data-fsave="${i}">Save</button><button class="ghost" data-fcancel="1">Cancel</button></span></td></tr>`;
+    return `<tr>
+    <td>${esc(it.name)}</td>
+    <td><span class="orig"><i class="sw ${it.origin}"></i>${{us:'US (USDA)', fr:'France (Ciqual)', rc:'My recipe', est:'Photo estimate'}[it.origin] || ''}</span></td>
+    <td class="n num">${x.g} g</td>
+    <td class="n num">${it.ug!=null ? fmt(it.ug) : 'no data'}</td>
+    <td class="n num">${it.ug!=null ? pct(it.ug) : '–'}</td>
+    <td class="n"><span class="rowacts"><button class="sm" data-fedit="${i}" title="Change the amount or move to another day">Amount / day</button><button class="sm" data-fswap="${i}" title="Replace with a different food">Change food</button><button class="sm danger-t" data-del="${i}" aria-label="Remove ${esc(it.name)}">Remove</button></span></td></tr>`; }).join('')
+    + `<tr class="totrow"><td>Day total</td><td></td><td></td><td class="n num">${fmt(t.ug)}</td><td class="n num">${pct(t.ug)}</td><td></td></tr>`
+    + `<tr class="tgtrow"><td>Target</td><td></td><td></td><td class="n num">${fmt(target/100*REF)}</td><td class="n num">${target}%</td><td></td></tr>`
+    + `<tr class="tgtrow"><td>${t.ug/REF*100 > target ? '<span class="state-over">Over target</span>' : 'Left to reach target'}</td><td></td><td></td><td class="n num">${fmt(Math.abs(target/100*REF - t.ug))}</td><td class="n num">${pct(Math.abs(target/100*REF - t.ug))}</td><td></td></tr>`
+    : `<tr><td colspan="6" class="empty">Nothing logged for ${niceDay(day)}. Search above and add your first food.</td></tr>`;
+  renderMed(); renderHistory();
+}
+let editFood = null;
+function scaleEntry(x, g){
+  const y = JSON.parse(JSON.stringify(x)), f = x.g > 0 ? g / x.g : 0;
+  for (const k of ['us','fr','rc','est']) if (y[k] && y[k].ug != null) y[k].ug = Math.round(y[k].ug * f * 100) / 100;
+  if (y.est && y.est.ings) y.est.ings.forEach(i => { if (i.ug != null) i.ug = Math.round(i.ug * f * 100) / 100; i.g = Math.round(i.g * f * 10) / 10; });
+  y.g = g; return y;
+}
+$('log').oninput = e => {
+  if (e.target.id !== 'ef-g' || editFood == null) return;
+  const x = entries(day)[editFood], g = parseFloat(e.target.value);
+  const it = item(scaleEntry(x, g > 0 ? g : 0));
+  $('ef-ug').textContent = it.ug != null ? fmt(it.ug) : 'no data'; $('ef-pct').textContent = it.ug != null ? pct(it.ug) : '–';
+};
+$('log').onclick = async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.fedit != null){ editFood = +t.dataset.fedit; renderDay(); $('ef-g').focus(); return; }
+  if (t.dataset.fswap != null){ editFood = null; startReplace(+t.dataset.fswap); return; }
+  if (t.dataset.fcancel){ editFood = null; renderDay(); return; }
+  if (t.dataset.fsave != null){
+    const i = +t.dataset.fsave, x = entries(day)[i], g = parseFloat($('ef-g').value), nd = $('ef-date').value;
+    if (!(g > 0) || !nd) return;
+    const nx = scaleEntry(x, Math.round(g * 10) / 10);
+    editFood = null;
+    if (nd === day){
+      const doc = {...dayRec(day), entries: entries(day).map((y,j) => j === i ? nx : y)};
+      days[day] = doc; renderDay(); await save(day, doc);
+    } else {
+      const from = {...dayRec(day), entries: entries(day).filter((_,j) => j !== i)};
+      const to = {...dayRec(nd), entries: entries(nd).concat([nx])};
+      days[day] = from; days[nd] = to; renderDay();
+      $('log-flash').textContent = `Moved to ${niceDay(nd)}.`;
+      pending.add(nd); await save(day, from);
+    }
+    return;
+  }
+  if (t.dataset.del != null){
+    editFood = null; if (replaceAt) endReplace();
+    const doc = {...dayRec(day), entries: entries(day).filter((_,i) => i !== +t.dataset.del)};
+    days[day] = doc; renderDay(); await save(day, doc);
+  }
+};
+$('add').onclick = async () => {
+  const c = calc(); if (!c.g || !(selUS || selFR || selRC)) return;
+  const ent = {t: Date.now(), g: c.g,
+    us: selUS ? {src: selUS[0], id: selUS[1], name: selUS[2], ug: c.us == null ? null : Math.round(c.us*100)/100} : null,
+    fr: selFR ? {code: selFR[0], name: selFR[1], ug: c.fr == null ? null : Math.round(c.fr*100)/100} : null,
+    rc: selRC ? {id: selRC.id, name: selRC.name, ug: c.rc == null ? null : Math.round(c.rc*100)/100} : null};
+  let doc;
+  if (replaceAt && replaceAt.d === day && entries(day)[replaceAt.i]){
+    const i = replaceAt.i; ent.t = entries(day)[i].t || ent.t;
+    doc = {...dayRec(day), entries: entries(day).map((y,j) => j === i ? ent : y)};
+    $('log-flash').textContent = 'Item changed.';
+  } else doc = {...dayRec(day), entries: entries(day).concat([ent])};
+  endReplace();
+  days[day] = doc; renderDay();
+  $('q').value = ''; selUS = selFR = selRC = null; renderResults();
+  if (doc === undefined) return;
+  await save(day, doc);
+};
+let replaceAt = null;
+function startReplace(i){
+  const x = entries(day)[i]; if (!x) return;
+  const it = item(x);
+  replaceAt = {d: day, i};
+  $('repl-bar').hidden = false;
+  $('repl-text').textContent = `Changing “${it.name}” (${x.g} g) on ${niceDay(day)}. Search and select the new food, check the amount, then tap Replace item.`;
+  $('add').textContent = 'Replace item';
+  $('q').value = it.name.split(',').slice(0, 2).join(' ').replace(/\(.*?\)/g, '').trim();
+  $('grams').value = x.g; lastQ = ''; renderResults();
+  $('addh').scrollIntoView({behavior: 'smooth', block: 'start'}); $('q').focus();
+}
+function endReplace(){ replaceAt = null; $('repl-bar').hidden = true; $('add').textContent = 'Add to log'; }
+$('repl-cancel').onclick = () => { endReplace(); $('q').value = ''; renderResults(); };
+let tTimer = null;
+$('target').oninput = () => {
+  const v = parseFloat($('target').value);
+  if (!(v > 0 && v <= 1000)) return;
+  target = Math.round(v*10)/10; renderDay();
+  clearTimeout(tTimer); tTimer = setTimeout(() => save('__settings'), 800);
+};
+$('target').onblur = () => { $('target').value = target; };
+function setDay(d){ if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); day = d; $('day').value = d; editFood = null; editInr = null; ['inr-v','inr-n','inr-t'].forEach(i => { $(i).value = ''; }); $('inr-note').textContent = ''; if (replaceAt) endReplace(); $('log-flash').textContent = ''; renderDay(); renderPreview(); }
+const shiftDay = n => { const d = new Date(day+'T12:00'); d.setDate(d.getDate() + n); setDay(new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10)); };
+$('day').onchange = () => { if ($('day').value) setDay($('day').value); };
+$('day-prev').onclick = () => shiftDay(-1);
+$('day-next').onclick = () => shiftDay(1);
+$('day-today').onclick = () => setDay(todayISO());
+
+/* ---------- recipes: builder ---------- */
+let draft = null, bUS = null, bFR = null, bLastQ = '', confirmDel = null, pickWarn = false;
+function openBuilder(r){
+  draft = r ? JSON.parse(JSON.stringify(r)) : {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), name: '', servings: null, cookedG: null, ings: []};
+  $('rc-name').value = draft.name; $('rc-serv').value = draft.servings || ''; $('rc-cooked').value = draft.cookedG || '';
+  $('rc-q').value = ''; bUS = bFR = null; $('rc-builder').hidden = false; $('rc-new').hidden = true;
+  renderBuilder(); $('rc-name').focus();
+}
+function closeBuilder(){ draft = null; $('rc-builder').hidden = true; $('rc-new').hidden = false; }
+function renderBuilder(){
+  if (!draft) return;
+  const q = $('rc-q').value.trim();
+  const ru = search(IUS, q, usPer100, 6), rf = search(IFR, q, frPer100, 6);
+  if (q !== bLastQ){ bUS = bFR = null; bLastQ = q; }
+  $('rc-res-us').innerHTML = !q ? '<div class="none">Type an ingredient.</div>' : ru.length ? ru.map((f,i) => { const v = usPer100(f);
+    return `<button class="opt" data-i="${i}" aria-pressed="${f===bUS}"><span class="nm">${esc(f[2])}</span><span class="v">${v==null?'no data':fmt(v)+' µg/100g'}</span><span class="meta">${SRC[f[0]]}</span></button>`; }).join('') : '<div class="none">No USDA match.</div>';
+  $('rc-res-fr').innerHTML = !q ? '<div class="none">Type an ingredient.</div>' : rf.length ? rf.map((f,i) => { const v = frPer100(f);
+    return `<button class="opt" data-i="${i}" aria-pressed="${f===bFR}"><span class="nm">${esc(f[1])}<br><span style="color:var(--muted);font-size:12.5px">${esc(f[2])}</span></span><span class="v">${v==null?'no data':fmt(v)+' µg/100g'}</span></button>`; }).join('') : '<div class="none">No Ciqual match.</div>';
+  $('rc-res-us').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; const f = ru[+b.dataset.i]; bUS = bUS === f ? null : f; if (bUS) bFR = null; pickWarn = false; renderBuilder(); };
+  $('rc-res-fr').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; const f = rf[+b.dataset.i]; bFR = bFR === f ? null : f; if (bFR) bUS = null; pickWarn = false; renderBuilder(); };
+  const pkey = bUS || (bFR ? 'fr' : null);
+  if ($('rc-portion').dataset.key !== String(pkey && (bUS ? 'u'+bUS[1] : 'fr'))){
+    $('rc-portion').dataset.key = String(pkey && (bUS ? 'u'+bUS[1] : 'fr'));
+    $('rc-portion').innerHTML = bUS && bUS[6].length ? '<option value="">Grams entered</option>' + bUS[6].map(x => `<option value="${x[1]}">${esc(x[0])} (${x[1]} g)</option>`).join('')
+      : `<option value="">${bFR ? 'Ciqual lists no portions; enter grams' : 'Select a US food to see portions'}</option>`;
+  }
+  const g = parseFloat($('rc-g').value), sel = bUS || bFR;
+  if (!pickWarn){
+    const per = bUS ? usPer100(bUS) : bFR ? frPer100(bFR) : null, ug = per != null && g > 0 ? per * g / 100 : null;
+    $('rc-pick').className = 'rc-pick' + (sel ? ' sel' : '');
+    $('rc-pick').innerHTML = !q ? 'Step 1: type an ingredient above. Step 2: tap the matching food in the list. Step 3: enter grams and tap Add ingredient.'
+      : !sel ? 'Tap one of the foods in the list above to choose it.'
+      : `Selected: <b>${esc(bUS ? bUS[2] : bFR[1])}</b> (${bUS ? 'US' : 'France'}) · ${g > 0 ? `${g} g = <b>${ug == null ? 'no vitamin K data' : fmt(ug) + ' µg (' + pct(ug) + ')'}</b>` : 'enter the grams'}`;
+  }
+  $('rc-ings').innerHTML = draft.ings.length ? draft.ings.map((x,i) => `<tr><td>${esc(x.name)}</td>
+    <td><span class="orig"><i class="sw ${x.o}"></i>${x.o==='us'?'US (USDA)':'France (Ciqual)'}</span></td>
+    <td class="n num">${x.g} g</td><td class="n num">${x.ug==null?'no data':fmt(x.ug)}</td><td class="n num">${x.ug==null?'–':pct(x.ug)}</td>
+    <td class="n"><button class="sm danger-t" data-i="${i}">Remove</button></td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">No ingredients yet.</td></tr>';
+  const st = rcStats(draft);
+  $('rc-sum').innerHTML = !draft.ings.length ? '<span>Whole recipe <b>0 µg</b> (0%)</span>' : `<span>Whole recipe <b>${fmt(st.ug)} µg</b> (${pct(st.ug)})</span><span>Weight <b>${fmt(st.w)} g</b>${draft.cookedG>0?' cooked':' raw'}</span><span>Per 100 g <b>${fmt(st.per100)} µg</b> (${pct(st.per100)})</span>${st.serving?`<span>Per serving <b>${fmt(st.ug/draft.servings)} µg</b> (${pct(st.ug/draft.servings)}), ${fmt(st.serving)} g</span>`:''}`;
+  const ok = draft.name.trim() && draft.ings.length;
+  $('rc-save').disabled = !ok;
+  $('rc-note').textContent = ok ? (st.nodata ? `${st.nodata} ingredient${st.nodata>1?'s have':' has'} no vitamin K data, counted as 0.` : 'Ready to save.') : !draft.name.trim() ? 'Give the recipe a name.' : 'Add at least one ingredient.';
+}
+$('rc-new').onclick = () => openBuilder(null);
+$('rc-cancel').onclick = closeBuilder;
+$('rc-name').oninput = () => { draft.name = $('rc-name').value; renderBuilder(); };
+$('rc-serv').oninput = () => { const v = parseFloat($('rc-serv').value); draft.servings = v > 0 ? v : null; renderBuilder(); };
+$('rc-cooked').oninput = () => { const v = parseFloat($('rc-cooked').value); draft.cookedG = v > 0 ? v : null; renderBuilder(); };
+$('rc-q').oninput = renderBuilder;
+$('rc-g').oninput = () => { $('rc-portion').value = ''; pickWarn = false; renderBuilder(); };
+$('rc-g').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('rc-add-ing').click(); } };
+$('rc-portion').onchange = () => { if ($('rc-portion').value){ $('rc-g').value = $('rc-portion').value; renderBuilder(); } };
+$('rc-add-ing').onclick = () => {
+  const g = parseFloat($('rc-g').value);
+  if (!(bUS || bFR) || !(g > 0)){
+    pickWarn = true; $('rc-pick').className = 'rc-pick warn';
+    $('rc-pick').textContent = !$('rc-q').value.trim() ? 'Type an ingredient in the search box first.' : !(bUS || bFR) ? 'Tap one of the foods in the list above first, then tap Add ingredient.' : 'Enter the grams first.';
+    $('rc-pick').scrollIntoView({behavior: 'smooth', block: 'center'});
+    setTimeout(() => { pickWarn = false; }, 2500);
+    return;
+  }
+  pickWarn = false;
+  const per = bUS ? usPer100(bUS) : frPer100(bFR);
+  draft.ings.push(bUS ? {o: 'us', id: bUS[1], name: bUS[2], g, ug: per == null ? null : Math.round(per*g)/100}
+                      : {o: 'fr', id: bFR[0], name: bFR[1], g, ug: per == null ? null : Math.round(per*g)/100});
+  $('rc-q').value = ''; bUS = bFR = null; renderBuilder(); $('rc-q').focus();
+};
+$('rc-ings').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; draft.ings.splice(+b.dataset.i, 1); renderBuilder(); };
+$('rc-save').onclick = async () => {
+  if (!draft || !draft.name.trim() || !draft.ings.length) return;
+  draft.name = draft.name.trim(); draft.updated = Date.now();
+  const r = draft; recipes[r.id] = r; closeBuilder(); renderRecipes(); renderResults();
+  await save('r:' + r.id);
+};
+
+/* ---------- recipes: list ---------- */
+function renderRecipes(){
+  const q = $('rc-filter').value.trim();
+  let list = q ? searchRecipes(q).concat([]) : Object.values(recipes).sort((a,b) => a.name.localeCompare(b.name));
+  if (q){ const all = Object.values(recipes); const qt = words(q);
+    list = all.filter(r => qt.every(t => words(r.name + ' ' + (r.ings||[]).map(i => i.name).join(' ')).some(w => w.startsWith(t) || w.startsWith(stem(t)))))
+              .sort((a,b) => a.name.localeCompare(b.name)); }
+  const n = Object.keys(recipes).length;
+  $('rc-filter').hidden = n < 2;
+  $('rc-list').innerHTML = !n ? '<div class="empty">No recipes yet. Click New recipe, add the ingredients with their weights, and save. Saved recipes appear here and in the food search.</div>'
+    : !list.length ? '<div class="empty">No recipe matches. Try a word from the name or one ingredient.</div>'
+    : list.map(r => { const st = rcStats(r);
+      return `<div class="rci"><span class="nm">${esc(r.name)}</span><span class="acts">
+        <button data-act="log" data-id="${r.id}">Log</button><button data-act="edit" data-id="${r.id}">Edit</button>
+        <button data-act="del" data-id="${r.id}" class="${confirmDel===r.id?'danger':''}">${confirmDel===r.id?'Confirm delete':'Delete'}</button></span>
+        <span class="meta">${fmt(st.per100)} µg per 100 g (${pct(st.per100)}) · whole recipe ${fmt(st.ug)} µg in ${fmt(st.w)} g${st.serving?` · per serving ${fmt(st.ug/r.servings)} µg (${pct(st.ug/r.servings)})`:''} · ${(r.ings||[]).map(i => esc(i.name.split(',')[0])).slice(0,5).join(', ')}${(r.ings||[]).length>5?'…':''}</span></div>`; }).join('');
+}
+$('rc-filter').oninput = renderRecipes;
+$('rc-list').onclick = async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const r = recipes[b.dataset.id]; if (!r) return;
+  if (b.dataset.act === 'edit'){ confirmDel = null; openBuilder(r); $('rc-builder').scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  if (b.dataset.act === 'log'){
+    confirmDel = null; $('q').value = r.name; lastQ = r.name; selUS = selFR = null; selRC = null;
+    renderResults(); selRC = searchRecipes(r.name).find(x => x.id === r.id) || null;
+    const st = rcStats(r); $('grams').value = Math.round((st.serving || st.w)*10)/10;
+    renderResults(); $('addh').scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  if (b.dataset.act === 'del'){
+    if (confirmDel !== r.id){ confirmDel = r.id; renderRecipes(); return; }
+    confirmDel = null; delete recipes[r.id]; renderRecipes(); renderResults(); await save('r:' + r.id); }
+};
+
+/* ---------- photo / description estimate (Claude) ---------- */
+let sampleFn = null, imgOK = false, photos = [], estCtl = null, est = null;   // est = {dish, caveats, rows:[{name, note, g, opts, pick}]}
+const EST_ERR = {
+  not_granted: 'Claude was not allowed for this page, so estimates are off for this visit.',
+  sampling_disabled: 'Claude is not available on this account.',
+  rate_limited: 'Too many requests or a usage limit was reached. Try again later.',
+  session_expired: 'Your Claude session expired. Sign in again and retry.',
+  image_rejected: 'That photo could not be used. Try a different one (JPEG, PNG or WebP).',
+  images_unavailable: 'Photos cannot be sent from this view. Use a description instead.',
+  refused: 'Claude declined this request. Try a different photo or description.',
+  invalid_json: "Claude's reply could not be read. Try again.",
+  empty_completion: 'Claude returned nothing. Try again with a clearer photo or description.',
+  upstream_error: 'The connection to Claude failed. Check your connection and try again.'
+};
+function estReady(){
+  const has = photos.length || $('est-desc').value.trim();
+  $('est-go').disabled = !sampleFn || !has || !!estCtl || !US.length;
+  if (!estCtl && !est) $('est-status').textContent = !sampleFn ? 'Connecting to Claude…' : !US.length ? 'Loading food data…' : has ? 'Ready. Estimates use your Claude account.' : 'Add a photo or a description.';
+}
+async function initSample(){
+  for (let i = 0; i < 30 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+  const s = window.claude && window.claude.use ? await claude.use('sample') : null;
+  if (!s){ $('est-panel').hidden = true; $('imp-box').hidden = true; return; }
+  sampleFn = s;
+  const lim = await s.limits().catch(() => null);
+  imgOK = !!(lim && lim.images);
+  if (!imgOK) $('photo-lbl').hidden = true;
+  else { $('photo').accept = lim.images.mediaTypes.join(','); $('photo').dataset.max = lim.images.maxCount; }
+  estReady(); impReady();
+  if (!imgOK) $('imp-box').hidden = true;
+}
+$('photo').onchange = () => {
+  const max = +$('photo').dataset.max || 4;
+  photos = photos.concat([...$('photo').files]).slice(0, max); $('photo').value = '';
+  $('thumbs').innerHTML = ''; photos.forEach(f => { const im = document.createElement('img'); im.alt = 'Selected photo'; im.src = URL.createObjectURL(f); $('thumbs').append(im); });
+  $('photo-clear').hidden = !photos.length; est = null; renderEst(); estReady();
+};
+$('photo-clear').onclick = () => { photos = []; $('thumbs').innerHTML = ''; $('photo-clear').hidden = true; estReady(); };
+$('est-desc').oninput = estReady;
+$('est-stop').onclick = () => estCtl && estCtl.abort();
+
+function estOptions(ing){
+  const us = search(IUS, ing.name_en || ing.name_fr || '', usPer100, 5).map(f => ({o:'us', per: usPer100(f), name: f[2], id: f[1]}));
+  const fr = search(IFR, ing.name_fr || ing.name_en || '', frPer100, 5).map(f => ({o:'fr', per: frPer100(f), name: f[1], id: f[0]}));
+  const all = us.concat(fr);
+  let pick = all.findIndex(x => x.o === 'us' && x.per != null);
+  if (pick < 0) pick = all.findIndex(x => x.per != null);
+  if (pick < 0) pick = all.length ? 0 : -1;
+  return {opts: all, pick};
+}
+const rowUg = r => { const o = r.opts[r.pick]; return o && o.per != null && r.g > 0 ? o.per * r.g / 100 : null; };
+function renderEst(){
+  if (!est){ $('est-out').hidden = true; return; }
+  $('est-out').hidden = false;
+  $('est-dish').textContent = est.dish || 'Estimated dish';
+  $('est-caveat').textContent = est.caveats || '';
+  const optHtml = (r, side) => r.opts.map((o,j) => o.o === side ? `<option value="${j}"${j===r.pick?' selected':''}>${esc(o.name)} (${o.per==null?'no data':fmt(o.per)+' µg/100g'})</option>` : '').join('');
+  $('est-rows').innerHTML = est.rows.length ? est.rows.map((r,i) => {
+    const sel = `<select data-i="${i}" data-k="pick" aria-label="Database match for ${esc(r.name)}">
+      <option value="-1"${r.pick<0?' selected':''}>Skip this ingredient</option>
+      <optgroup label="US · USDA">${optHtml(r,'us')}</optgroup><optgroup label="France · Ciqual">${optHtml(r,'fr')}</optgroup></select>`;
+    const ug = rowUg(r);
+    return `<tr><td>${esc(r.name)}${r.note?`<div class="fr-name">${esc(r.note)}</div>`:''}</td><td>${r.opts.length ? sel : '<span class="fr-name">No match found</span>'}</td>
+      <td class="n"><input type="number" min="0" step="any" inputmode="decimal" value="${r.g}" data-i="${i}" data-k="g" aria-label="Grams of ${esc(r.name)}"></td>
+      <td class="n num">${r.pick < 0 ? 'skipped' : ug == null ? 'no data' : fmt(ug)}</td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty">No ingredients were identified.</td></tr>';
+  renderEstSum();
+}
+function renderEstSum(){
+  let ug = 0, g = 0, nodata = 0, used = 0;
+  est.rows.forEach(r => { if (r.pick < 0 || !r.opts[r.pick]) return; used++; g += r.g || 0; const v = rowUg(r); if (v == null) nodata++; else ug += v; });
+  est.total = {ug, g, used};
+  $('est-sum').innerHTML = used ? `<span>Estimated vitamin K <b>${fmt(ug)} µg</b> (${pct(ug)})</span><span>Total weight <b>${fmt(g)} g</b></span>` : '';
+  $('est-note').textContent = !used ? 'No ingredients selected.' : nodata ? `${nodata} ingredient${nodata>1?'s have':' has'} no vitamin K data, counted as 0.` : `Adds the whole dish to ${niceDay(day)} as one item.`;
+  $('est-log').disabled = $('est-save').disabled = !used;
+}
+$('est-rows').onchange = e => { const t = e.target; if (t.dataset.k !== 'pick') return; est.rows[+t.dataset.i].pick = +t.value; renderEst(); };
+$('est-rows').oninput = e => { const t = e.target; if (t.dataset.k !== 'g') return;
+  const r = est.rows[+t.dataset.i]; r.g = Math.max(0, parseFloat(t.value) || 0);
+  const ug = rowUg(r); t.closest('tr').lastElementChild.textContent = r.pick < 0 ? 'skipped' : ug == null ? 'no data' : fmt(ug); renderEstSum(); };
+
+$('est-go').onclick = async () => {
+  if (!sampleFn) return;
+  const desc = $('est-desc').value.trim().slice(0, 2000);
+  const prompt = 'You help a person who takes warfarin estimate the vitamin K in what they are about to eat. '
+    + (photos.length ? 'The attached photo(s) show a dish, or its ingredients, as served to this person. ' : '')
+    + (desc ? 'The person describes it as: «' + desc + '». ' : '')
+    + 'List every ingredient likely present in the portion, with its estimated edible weight in grams as served. '
+    + 'Include cooking fats and oils, dressings, sauces and garnishes, because oils and leafy greens carry most vitamin K. '
+    + 'Name each ingredient as a food-composition table would, including its state of preparation, for example "Spinach, cooked, boiled", "Olive oil", "Lettuce, romaine, raw". '
+    + 'Give name_en in the style of the USDA database and name_fr as the French name used in the French Ciqual table. '
+    + 'Reply with only this JSON: {"dish": "short name", "ingredients": [{"name_en": "", "name_fr": "", "grams": 0, "note": "optional short note"}], "caveats": "one short sentence on what is uncertain"}. '
+    + 'If no food is visible or described, reply {"dish": "", "ingredients": [], "caveats": "No food found."}.';
+  estCtl = new AbortController(); est = null; renderEst();
+  $('est-go').disabled = true; $('est-stop').hidden = false;
+  $('est-status').textContent = 'Asking Claude… this usually takes 10 to 60 seconds.';
+  try {
+    const opts = {signal: estCtl.signal, modelTier: 'default'};
+    if (photos.length && imgOK) opts.images = photos;
+    const res = await sampleFn.json(prompt, opts);
+    const ings = Array.isArray(res && res.ingredients) ? res.ingredients : [];
+    est = {dish: String((res && res.dish) || desc.slice(0, 60) || 'Dish'), caveats: String((res && res.caveats) || ''),
+      rows: ings.slice(0, 25).map(x => { const ing = {name_en: String(x.name_en || x.name || ''), name_fr: String(x.name_fr || '')};
+        const m = estOptions(ing); return {name: ing.name_en || ing.name_fr, note: String(x.note || ''), g: Math.max(0, Math.round(+x.grams || 0)), opts: m.opts, pick: m.pick}; })};
+    renderEst();
+    $('est-status').textContent = est.rows.length ? 'Review the matches and grams, then add to the log.' : (est.caveats || 'No ingredients found.');
+    if (est.rows.length) $('est-out').scrollIntoView({behavior: 'smooth', block: 'start'});
+  } catch (e) {
+    $('est-status').textContent = e && e.code === 'cancelled' ? 'Stopped.' : (EST_ERR[e && e.code] || EST_ERR.upstream_error);
+    if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled')) sampleFn = null;
+  } finally {
+    estCtl = null; $('est-stop').hidden = true;
+    $('est-go').disabled = !sampleFn || !(photos.length || $('est-desc').value.trim());
+  }
+};
+function estIngs(){
+  return est.rows.filter(r => r.pick >= 0 && r.opts[r.pick]).map(r => { const o = r.opts[r.pick], ug = rowUg(r);
+    return {o: o.o, id: o.id, name: o.name, g: r.g, ug: ug == null ? null : Math.round(ug*100)/100}; });
+}
+$('est-log').onclick = async () => {
+  if (!est || !est.total.used) return;
+  const ent = {t: Date.now(), g: Math.round(est.total.g), us: null, fr: null, rc: null,
+    est: {name: est.dish, ug: Math.round(est.total.ug*100)/100, ings: estIngs()}};
+  const doc = {...dayRec(day), entries: entries(day).concat([ent])};
+  days[day] = doc; renderDay();
+  est = null; renderEst(); photos = []; $('thumbs').innerHTML = ''; $('photo-clear').hidden = true; $('est-desc').value = ''; estReady();
+  $('est-status').textContent = `Added to ${niceDay(day)}.`;
+  $('logh').scrollIntoView({behavior: 'smooth', block: 'start'});
+  await save(day, doc);
+};
+$('est-save').onclick = async () => {
+  if (!est || !est.total.used) return;
+  const r = {id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), name: est.dish, servings: 1, cookedG: null, ings: estIngs(), updated: Date.now()};
+  recipes[r.id] = r; renderRecipes(); renderResults();
+  $('est-note').textContent = `Saved as the recipe “${r.name}”. You can rename or edit it under My recipes.`;
+  await save('r:' + r.id);
+};
+
+/* ---------- warfarin & INR (stored on the day record: warf = mg, inr = [{v, src, t, note}]) ---------- */
+const SRCN = {lab: 'Lab', cc: 'CoaguChek'};
+function dayRec(d){ return Object.assign({date: d, entries: []}, days[d] || {}); }
+let wTimer = null, wDay = null;
+function renderMed(){
+  const r = dayRec(day);
+  $('med-day').textContent = niceDay(day);
+  if (document.activeElement !== $('warf')) $('warf').value = r.warf != null ? r.warf : '';
+  const list = r.inr || [];
+  if (document.activeElement !== $('med-note-in')) $('med-note-in').value = r.medNote || '';
+  $('med-past').hidden = day === todayISO();
+  $('inr-list').innerHTML = list.length ? list.map((x,i) => editInr === i ? `<tr class="editrow">
+    <td><input type="time" id="ei-t" value="${esc(x.t || '')}" aria-label="Time"></td>
+    <td class="n"><input type="number" id="ei-v" min="0.5" max="15" step="0.1" inputmode="decimal" value="${x.v}" style="width:70px" aria-label="INR"></td>
+    <td><select id="ei-src" aria-label="Source"><option value="lab"${x.src==='lab'?' selected':''}>Lab</option><option value="cc"${x.src==='cc'?' selected':''}>CoaguChek</option></select></td>
+    <td><input type="text" id="ei-n" value="${esc(x.note || '')}" style="width:100%;min-width:120px" aria-label="Note"></td>
+    <td class="n"><span class="rowacts"><button class="primary" data-isave="${i}">Save</button><button class="ghost" data-icancel="1">Cancel</button></span></td></tr>`
+    : `<tr><td class="num">${esc(x.t || '')}</td><td class="n num"><b>${fmt2(x.v)}</b></td><td>${SRCN[x.src] || x.src}</td><td>${esc(x.note || '')}</td>
+    <td class="n"><span class="rowacts"><button class="ghost edit" data-iedit="${i}">Edit</button><button class="ghost" data-i="${i}">Remove</button></span></td></tr>`).join('') : `<tr><td colspan="5" class="empty">No INR recorded for ${niceDay(day)}.</td></tr>`;
+}
+const fmt2 = v => (Math.round(v*10)/10).toFixed(1);
+let nTimer = null, nDay = null;
+$('med-note-in').oninput = () => {
+  const dd = day, r = dayRec(dd), v = $('med-note-in').value.trim().slice(0, 500);
+  if (v) r.medNote = v; else delete r.medNote; days[dd] = r;
+  if (nDay && nDay !== dd && days[nDay]) save(nDay, days[nDay]);
+  nDay = dd; clearTimeout(nTimer); nTimer = setTimeout(() => save(dd, days[dd]), 800);
+};
+$('warf').oninput = () => {
+  const v = parseFloat($('warf').value);
+  const dd = day, r = dayRec(dd); r.warf = v >= 0 ? Math.round(v*100)/100 : null; days[dd] = r;
+  $('warf-note').textContent = 'Saving…';
+  if (typeof wDay !== 'undefined' && wDay && wDay !== dd && days[wDay]) save(wDay, days[wDay]);
+  wDay = dd; clearTimeout(wTimer); wTimer = setTimeout(async () => { await save(dd, days[dd]); $('warf-note').textContent = r.warf != null ? `Saved: ${r.warf} mg on ${niceDay(dd)}.` : 'Cleared.'; }, 700);
+};
+$('inr-add').onclick = async () => {
+  const v = parseFloat($('inr-v').value);
+  if (!(v > 0 && v < 20)){ $('inr-note').textContent = 'Enter an INR value, for example 2.4.'; return; }
+  const r = dayRec(day);
+  r.inr = (r.inr || []).concat([{v: Math.round(v*100)/100, src: $('inr-src').value, t: $('inr-t').value || '', note: $('inr-n').value.trim().slice(0, 200)}]);
+  days[day] = r; $('inr-v').value = ''; $('inr-n').value = ''; $('inr-t').value = ''; $('inr-note').textContent = `INR ${fmt2(v)} added to ${niceDay(day)}.`;
+  renderMed(); await save(day, r);
+};
+let editInr = null;
+$('inr-list').onclick = async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.iedit != null){ editInr = +t.dataset.iedit; renderMed(); $('ei-v').focus(); return; }
+  if (t.dataset.icancel){ editInr = null; renderMed(); return; }
+  if (t.dataset.isave != null){
+    const v = parseFloat($('ei-v').value); if (!(v > 0 && v < 20)) { $('inr-note').textContent = 'Enter an INR value, for example 2.4.'; return; }
+    const i = +t.dataset.isave, r = dayRec(day);
+    r.inr = (r.inr || []).map((x,j) => j === i ? {v: Math.round(v*100)/100, src: $('ei-src').value, t: $('ei-t').value || '', note: $('ei-n').value.trim().slice(0,200)} : x);
+    editInr = null; days[day] = r; $('inr-note').textContent = `INR updated for ${niceDay(day)}.`; renderMed(); await save(day, r); return;
+  }
+  if (t.dataset.i != null){
+    editInr = null;
+    const r = dayRec(day); r.inr = (r.inr || []).filter((_,i) => i !== +t.dataset.i); days[day] = r; renderMed(); await save(day, r);
+  }
+};
+let irTimer = null;
+$('inr-lo').oninput = $('inr-hi').oninput = () => {
+  const lo = parseFloat($('inr-lo').value), hi = parseFloat($('inr-hi').value);
+  if (!(lo > 0 && hi > lo && hi <= 10)) return;
+  inrLo = Math.round(lo*10)/10; inrHi = Math.round(hi*10)/10; renderInrChart(); renderHistTable();
+  clearTimeout(irTimer); irTimer = setTimeout(() => save('__settings'), 800);
+};
+function allInr(){
+  const out = [];
+  Object.keys(days).sort().forEach(d => (days[d].inr || []).forEach(x => out.push({d, ...x})));
+  return out;
+}
+function renderInrChart(z){
+  if (tab !== 'hist') return;
+  const hd = histDays(), pts = allInr().filter(x => x.d >= hd[0] && x.d <= hd[hd.length-1]);
+  const box = z ? z.el : $('inr-chart');
+  if (document.activeElement !== $('inr-lo')) $('inr-lo').value = inrLo;
+  if (document.activeElement !== $('inr-hi')) $('inr-hi').value = inrHi;
+  if (!pts.length){ $('inr-range-stat').textContent = ''; box.innerHTML = '<div class="empty">No INR readings in this period.</div>'; return; }
+  const W = z ? z.W : 720, H = z ? z.H : 180, L = 40, R = 8, T = 10, B = 26;
+  const end = new Date(hd[hd.length-1]+'T12:00'), start = new Date(hd[0]+'T12:00');
+  const bwI = (W-L-R)/hd.length, d0 = new Date(hd[0]+'T12:00');
+  const x = d => L + bwI * ((new Date(d+'T12:00') - d0) / 864e5) + bwI/2;
+  const vmax = Math.max(4, Math.ceil(Math.max(inrHi + 0.5, ...pts.map(p => p.v)) + 0.5)), vmin = Math.min(1, Math.floor(Math.min(inrLo - 0.5, ...pts.map(p => p.v))));
+  const y = v => T + (H-T-B) * (1 - (v - vmin)/(vmax - vmin));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="INR readings">`;
+  for (let v = vmin; v <= vmax; v += 1) s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`;
+  const spanDays = (end - start) / 864e5;
+  for (let d = new Date(start.getFullYear(), start.getMonth(), 1, 12); d <= end; ){
+    if (d >= start){ const iso = new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+      s += `<line x1="${x(iso)}" x2="${x(iso)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x(iso)}" y="${H-8}" text-anchor="middle">${d.toLocaleDateString(undefined,{month:'short', day:'numeric'})}</text>`; }
+    if (spanDays <= 75){ d = new Date(d); d.setDate(d.getDate() + (d.getDate() === 1 ? 14 : 0)); if (d.getDate() === 15 && d >= start && d <= end){ const iso = new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); s += `<text x="${x(iso)}" y="${H-8}" text-anchor="middle">${d.toLocaleDateString(undefined,{month:'short', day:'numeric'})}</text>`; } }
+    d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12);
+  }
+  s += `<rect x="${L}" y="${y(inrHi)}" width="${W-L-R}" height="${y(inrLo)-y(inrHi)}" fill="var(--leaf-soft)"/>`
+     + `<line x1="${L}" x2="${W-R}" y1="${y(inrHi)}" y2="${y(inrHi)}" stroke="var(--leaf)" stroke-dasharray="4 3"/>`
+     + `<line x1="${L}" x2="${W-R}" y1="${y(inrLo)}" y2="${y(inrLo)}" stroke="var(--leaf)" stroke-dasharray="4 3"/>`
+     + `<text x="${W-R-4}" y="${y(inrHi)-4}" text-anchor="end" style="fill:var(--leaf)">${inrHi.toFixed(1)}</text>`
+     + `<text x="${W-R-4}" y="${y(inrLo)+13}" text-anchor="end" style="fill:var(--leaf)">${inrLo.toFixed(1)}</text>`;
+  const inR = pts.filter(p => p.v >= inrLo && p.v <= inrHi).length, lo = pts.filter(p => p.v < inrLo).length, hi = pts.filter(p => p.v > inrHi).length;
+  $('inr-range-stat').textContent = `${inR} of ${pts.length} readings in range · ${lo} below · ${hi} above`;
+  const line = pts.map((p,i) => `${i?'L':'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  s += `<path d="${line}" fill="none" stroke="var(--ink-2)" stroke-width="1.5" opacity=".5"/>`;
+  pts.forEach((p,i) => { s += p.src === 'lab'
+    ? `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="5" fill="var(--us)" stroke="var(--surface)" stroke-width="2" data-i="${i}"/>`
+    : `<rect x="${x(p.d)-5}" y="${y(p.v)-5}" width="10" height="10" rx="2" fill="var(--fr)" stroke="var(--surface)" stroke-width="2" data-i="${i}"/>`; });
+  s += `</svg><div class="tip" hidden></div>`;
+  box.innerHTML = s;
+  const tip = box.querySelector('.tip');
+  box.querySelector('svg').onclick = e => { const el = e.target.closest('[data-i]'); if (el) openDay(pts[+el.dataset.i].d, 'med'); };
+  box.querySelector('svg').style.cursor = 'pointer';
+  box.querySelector('svg').onmousemove = e => { const el = e.target.closest('[data-i]'); if (!el){ tip.hidden = true; return; }
+    const p = pts[+el.dataset.i], bb = box.getBoundingClientRect(), rb = el.getBoundingClientRect();
+    tip.hidden = false; tip.style.left = (rb.left - bb.left + rb.width/2) + 'px'; tip.style.top = (rb.top - bb.top) + 'px';
+    tip.textContent = `${niceDay(p.d)} · INR ${fmt2(p.v)} · ${SRCN[p.src]}${p.v < inrLo ? ' · below range' : p.v > inrHi ? ' · above range' : ''}`; };
+}
+
+/* ---------- import warfarin / INR records from a photo (Claude transcribes, viewer reviews) ---------- */
+let impPhotos = [], impCtl = null, imp = null;   // imp = [{on, d, mg, v, src, note}]
+function impReady(){
+  $('imp-go').disabled = !sampleFn || !imgOK || !impPhotos.length || !!impCtl;
+  if (!impCtl && !imp) $('imp-status').textContent = !sampleFn ? 'Needs Claude, which is connecting or not available.' : !imgOK ? 'Photos cannot be sent from this view.' : impPhotos.length ? 'Ready to transcribe.' : 'Add one or more photos of your records.';
+}
+$('imp-photo').onchange = () => {
+  const max = +$('photo').dataset.max || 4;
+  impPhotos = impPhotos.concat([...$('imp-photo').files]).slice(0, max); $('imp-photo').value = '';
+  $('imp-thumbs').innerHTML = ''; impPhotos.forEach(f => { const im = document.createElement('img'); im.alt = 'Records photo'; im.src = URL.createObjectURL(f); $('imp-thumbs').append(im); });
+  $('imp-clear').hidden = !impPhotos.length; imp = null; renderImp(); impReady();
+};
+$('imp-clear').onclick = () => { impPhotos = []; $('imp-thumbs').innerHTML = ''; $('imp-clear').hidden = true; imp = null; renderImp(); impReady(); };
+$('imp-stop').onclick = () => impCtl && impCtl.abort();
+const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s+'T12:00'));
+function renderImp(){
+  if (!imp){ $('imp-out').hidden = true; return; }
+  $('imp-out').hidden = false;
+  $('imp-rows').innerHTML = imp.length ? imp.map((r,i) => {
+    const ex = days[r.d] || {}, clash = r.mg != null && ex.warf != null && ex.warf !== r.mg;
+    return `<tr><td><input type="checkbox" data-i="${i}" data-k="on" ${r.on?'checked':''} aria-label="Import row ${i+1}"></td>
+    <td><input type="date" data-i="${i}" data-k="d" value="${validDate(r.d)?r.d:''}"></td>
+    <td><input type="number" step="0.25" min="0" data-i="${i}" data-k="mg" value="${r.mg ?? ''}" inputmode="decimal" style="width:72px"></td>
+    <td><input type="number" step="0.1" min="0" data-i="${i}" data-k="v" value="${r.v ?? ''}" inputmode="decimal" style="width:64px"></td>
+    <td><select data-i="${i}" data-k="src"><option value="lab"${r.src==='lab'?' selected':''}>Lab</option><option value="cc"${r.src==='cc'?' selected':''}>CoaguChek</option></select></td>
+    <td><input type="text" data-i="${i}" data-k="note" value="${esc(r.note || '')}" style="width:100%;min-width:140px"></td>
+    <td class="fr-name">${!validDate(r.d) ? '<span class="state-over">Check date</span>' : clash ? `<span class="state-over">Replaces ${ex.warf} mg</span>` : ''}</td></tr>`; }).join('')
+    : '<tr><td colspan="7" class="empty">No readings were found in the photo.</td></tr>';
+  const n = imp.filter(r => r.on && validDate(r.d) && (r.mg != null || r.v != null || r.note)).length;
+  $('imp-save').disabled = !n;
+  $('imp-note').textContent = n ? `${n} row${n>1?'s':''} will be imported. Uncheck any row you do not want.` : 'Nothing selected to import.';
+}
+$('imp-rows').oninput = $('imp-rows').onchange = e => {
+  const t = e.target, i = +t.dataset.i, k = t.dataset.k; if (!imp || isNaN(i) || !k) return;
+  const r = imp[i];
+  if (k === 'on') r.on = t.checked;
+  else if (k === 'mg' || k === 'v'){ const v = parseFloat(t.value); r[k] = isFinite(v) ? v : null; }
+  else r[k] = t.value;
+  if (e.type === 'change') renderImp(); else { const n = imp.filter(r => r.on && validDate(r.d) && (r.mg != null || r.v != null || r.note)).length; $('imp-save').disabled = !n; }
+};
+$('imp-go').onclick = async () => {
+  if (!sampleFn || !impPhotos.length) return;
+  const prompt = 'The attached photo(s) show a person\'s handwritten or printed records of warfarin doses and INR results. '
+    + 'Transcribe every row exactly as written; do not invent or correct values. Today is ' + todayISO() + '; the records cover roughly the last few months, so when a year is missing use the year that puts the date on or before today. '
+    + 'Warfarin doses are in milligrams. If a dose is written as tablets or a fraction you cannot convert with certainty, leave warfarin_mg null and copy what is written into note. '
+    + 'For each INR, set source to "lab" if the record says lab, laboratory, hospital or clinic, "coaguchek" if it says CoaguChek, home, meter or self-test, otherwise "unknown". '
+    + 'Put any comment on that row into note, and add "illegible" to note if part of the row cannot be read. '
+    + 'Reply with only this JSON: {"rows": [{"date": "YYYY-MM-DD", "warfarin_mg": 5, "inr": 2.4, "source": "lab", "note": ""}], "remarks": "one short sentence about anything uncertain"}. Use null for missing numbers. Order rows by date.';
+  impCtl = new AbortController(); imp = null; renderImp();
+  $('imp-go').disabled = true; $('imp-stop').hidden = false;
+  $('imp-status').textContent = 'Claude is reading the records… this can take up to a minute.';
+  try {
+    const res = await sampleFn.json(prompt, {signal: impCtl.signal, modelTier: 'default', images: impPhotos});
+    const rows = Array.isArray(res && res.rows) ? res.rows : [];
+    const dflt = $('imp-src').value;
+    imp = rows.slice(0, 400).map(x => {
+      const s = String(x.source || '').toLowerCase();
+      const mg = x.warfarin_mg == null || x.warfarin_mg === '' ? null : +x.warfarin_mg, v = x.inr == null || x.inr === '' ? null : +x.inr;
+      return {on: true, d: String(x.date || ''), mg: isFinite(mg) ? mg : null, v: isFinite(v) && v > 0 ? v : null,
+        src: s.startsWith('lab') ? 'lab' : s.startsWith('coag') ? 'cc' : dflt, note: String(x.note || '').slice(0, 200)};
+    });
+    renderImp();
+    $('imp-status').textContent = imp.length ? ((res && res.remarks) ? String(res.remarks) + ' ' : '') + 'Check every row against the photo before importing.' : 'No readings found. Try a sharper photo.';
+  } catch (e) {
+    $('imp-status').textContent = e && e.code === 'cancelled' ? 'Stopped.' : (EST_ERR[e && e.code] || EST_ERR.upstream_error);
+  } finally { impCtl = null; $('imp-stop').hidden = true; $('imp-go').disabled = !impPhotos.length || !sampleFn; }
+};
+$('imp-save').onclick = async () => {
+  if (!imp) return;
+  const touched = new Set(); let nd = 0, ni = 0;
+  for (const r of imp){
+    if (!r.on || !validDate(r.d)) continue;
+    const rec = dayRec(r.d);
+    if (r.mg != null){ rec.warf = Math.round(r.mg*100)/100; nd++; }
+    if (r.v != null){
+      const list = rec.inr || [];
+      if (!list.some(x => x.v === r.v && x.src === r.src)){ rec.inr = list.concat([{v: Math.round(r.v*100)/100, src: r.src, t: '', note: r.note || ''}]); ni++; }
+    } else if (r.note){ rec.inr = rec.inr || []; rec.medNote = r.note; }
+    days[r.d] = rec; touched.add(r.d);
+  }
+  imp = null; renderImp(); impPhotos = []; $('imp-thumbs').innerHTML = ''; $('imp-clear').hidden = true;
+  $('imp-status').textContent = `Imported ${nd} warfarin dose${nd===1?'':'s'} and ${ni} INR reading${ni===1?'':'s'} across ${touched.size} day${touched.size===1?'':'s'}. Saving…`;
+  renderDay();
+  for (const d of [...touched].sort()) pending.add(d);
+  persistLocal(); setStatus(); await flush();
+  $('imp-status').textContent = `Imported ${nd} warfarin dose${nd===1?'':'s'} and ${ni} INR reading${ni===1?'':'s'} across ${touched.size} day${touched.size===1?'':'s'}.`;
+};
+
+/* ---------- export ---------- */
+function exportTables(){
+  const ds = Object.keys(days).sort();
+  const summary = [['Date','Vitamin K (µg)','% of 120 µg','Daily target (%)','Food items','Warfarin (mg)','INR lab','INR CoaguChek','Note']];
+  const food = [['Date','Time','Food','Source','Amount (g)','Vitamin K (µg)','% of 120 µg']];
+  const inr = [['Date','Time','INR','Source','Note']];
+  const SRCL = {us:'US (USDA)', fr:'France (Ciqual)', rc:'My recipe', est:'Photo estimate'};
+  for (const d of ds){
+    const r = days[d], e = r.entries || [], t = totals(d);
+    const ins = r.inr || [];
+    summary.push([d, round2(t.ug), round2(t.ug/REF*100), target, e.length, r.warf != null ? r.warf : '',
+      inrCell(ins, 'lab'), inrCell(ins, 'cc'), r.medNote || '']);
+    e.forEach(x => { const it = item(x); const tm = x.t ? new Date(x.t).toTimeString().slice(0,5) : '';
+      food.push([d, tm, it.name, SRCL[it.origin] || '', x.g, it.ug != null ? round2(it.ug) : '', it.ug != null ? round2(it.ug/REF*100) : '']); });
+    ins.forEach(x => inr.push([d, x.t || '', x.v, SRCN[x.src] || x.src, x.note || '']));
+  }
+  const rec = [['Recipe','Servings','Cooked weight (g)','Ingredient','Source','Amount (g)','Vitamin K (µg)']];
+  Object.values(recipes).sort((a,b) => a.name.localeCompare(b.name)).forEach(r => (r.ings || []).forEach(i =>
+    rec.push([r.name, r.servings || '', r.cookedG || '', i.name, i.o === 'us' ? 'US (USDA)' : 'France (Ciqual)', i.g, i.ug != null ? round2(i.ug) : ''])));
+  return {summary, food, inr, rec};
+}
+const round2 = v => Math.round(v*100)/100;
+const inrCell = (ins, src) => { const v = ins.filter(x => x.src === src).map(x => x.v); return v.length === 1 ? v[0] : v.join(' / '); };
+const csv = rows => '﻿' + rows.map(r => r.map(c => { const s = String(c); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+let dl = null;
+async function offer(filename, data){
+  if (!dl){ $('exp-note').textContent = 'Downloads are not available in this view.'; return; }
+  try { await dl.save({filename, data}); $('exp-note').textContent = `${filename} is ready.`; }
+  catch (e) { $('exp-note').textContent = e && e.code === 'declined' ? 'Export cancelled.' : e && e.code === 'rate_limited' ? 'Finish the open save prompt first.' : 'The file could not be saved here.'; }
+}
+const stamp = () => todayISO();
+$('exp-xlsx').onclick = async () => {
+  if (!window.XLSX){ $('exp-note').textContent = 'The Excel tool has not loaded. Try again in a moment, or use CSV.'; return; }
+  const t = exportTables(), wb = XLSX.utils.book_new();
+  const add = (rows, name, widths) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = widths.map(w => ({wch: w})); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add(t.summary, 'Daily summary', [12,15,12,16,11,14,12,16,40]);
+  add(t.food, 'Food log', [12,7,48,16,11,15,12]);
+  add(t.inr, 'INR', [12,7,7,12,40]);
+  add(t.rec, 'Recipes', [30,9,16,48,16,11,15]);
+  const buf = XLSX.write(wb, {bookType: 'xlsx', type: 'array'});
+  await offer(`vitamin-k-ledger-${stamp()}.xlsx`, new Blob([buf]));
+};
+$('exp-csv').onclick = async () => {
+  const t = exportTables(), which = $('exp-which').value;
+  const map = {summary: ['daily-summary', t.summary], food: ['food-log', t.food], inr: ['inr', t.inr], rec: ['recipes', t.rec]};
+  const [nm, rows] = map[which];
+  await offer(`vitamin-k-${nm}-${stamp()}.csv`, csv(rows));
+};
+async function initDownloads(){
+  for (let i = 0; i < 30 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+  dl = window.claude && window.claude.use ? await claude.use('downloads') : null;
+  if (!dl){ $('exp-row').hidden = true; $('exp-note').textContent = 'Export is not available in this view.'; }
+}
+function loadXlsx(){
+  if (window.XLSX || document.getElementById('xlsx-lib')) return;
+  const s = document.createElement('script'); s.id = 'xlsx-lib';
+  s.src = 'xlsx.full.min.js'; document.head.append(s);
+}
+
+/* ---------- tabs ---------- */
+let tab = 'food';
+function showTab(t, scroll){
+  tab = ['food','med','hist'].includes(t) ? t : 'food';
+  for (const k of ['food','med','hist']){ $('tab-'+k).hidden = k !== tab; $('tb-'+k).setAttribute('aria-selected', String(k === tab)); $('tb-'+k).tabIndex = k === tab ? 0 : -1; }
+  $('day-pick-wrap').hidden = tab === 'hist';
+  try { localStorage.setItem('vk-tab', tab); } catch (e) {}
+  if (tab === 'hist') renderHistory();
+  if (scroll) window.scrollTo({top: 0});
+}
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
+document.querySelector('.tabs').onkeydown = e => {
+  const order = ['food','med','hist'], i = order.indexOf(tab);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ const n = order[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; showTab(n); $('tb-'+n).focus(); }
+};
+function openDay(d, t){ setDay(d); showTab(t, true); }
+
+/* ---------- history ---------- */
+let histN = 14;
+try { histN = +localStorage.getItem('vk-histn') || 14; } catch (e) {}
+const isoOf = d => new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function histDays(){ const end = new Date(todayISO()+'T12:00'); return [...Array(histN)].map((_,i) => { const d = new Date(end); d.setDate(d.getDate()-(histN-1-i)); return isoOf(d); }); }
+function renderHistory(){
+  if (tab !== 'hist') return;
+  $('hist-n').value = String(histN);
+  renderChart(); renderWarfChart(); renderInrChart(); renderHistTable();
+}
+$('hist-n').onchange = () => { histN = +$('hist-n').value || 14; try { localStorage.setItem('vk-histn', histN); } catch (e) {} renderHistory(); };
+function renderWarfChart(z){
+  const ds = histDays(), data = ds.map(d => ({d, v: days[d] && days[d].warf != null ? days[d].warf : null}));
+  const have = data.filter(x => x.v != null), box = z ? z.el : $('warf-chart');
+  if (!have.length){ box.innerHTML = '<div class="empty">No warfarin doses in this period.</div>'; $('warf-stat').textContent = ''; return; }
+  const sum = have.reduce((a,x) => a + x.v, 0);
+  $('warf-stat').textContent = `${have.length} days recorded · average ${(sum/have.length).toFixed(2)} mg/day · ${(sum/have.length*7).toFixed(1)} mg/week`;
+  const W = z ? z.W : 720, H = z ? z.H : 160, L = 40, R = 8, T = 10, B = 26, N = ds.length;
+  const top = Math.max(5, Math.ceil(Math.max(...have.map(x => x.v)) / 2.5) * 2.5);
+  const y = v => T + (H-T-B)*(1 - v/top), bw = (W-L-R)/N, barW = Math.max(2, Math.min(z ? 40 : 22, bw - (N > 60 ? 1 : 6)));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Warfarin dose per day">`;
+  for (let v = 0; v <= top; v += top <= 10 ? 2.5 : 5) s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const step = Math.ceil(N / Math.max(4, Math.floor(W / 90)));
+  data.forEach((x,i) => { const cx = L + bw*i + bw/2;
+    if (x.v){ const hh = Math.max(2, y(0)-y(x.v)), r = Math.min(3, barW/2, hh); const bx = cx - barW/2;
+      s += `<path d="M${bx},${y(0)} V${y(0)-hh+r} Q${bx},${y(0)-hh} ${bx+r},${y(0)-hh} H${bx+barW-r} Q${bx+barW},${y(0)-hh} ${bx+barW},${y(0)-hh+r} V${y(0)} Z" fill="var(--us)"/>`; }
+    if ((N-1-i) % step === 0) s += `<text x="${i === N-1 ? W-R : cx}" y="${H-8}" text-anchor="${i === N-1 ? 'end' : 'middle'}">${x.d.slice(5).replace('-','/')}</text>`;
+    s += `<rect x="${L+bw*i}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" data-i="${i}"/>`; });
+  s += `</svg><div class="tip" hidden></div>`;
+  box.innerHTML = s;
+  const tip = box.querySelector('.tip'), svg = box.querySelector('svg'); svg.style.cursor = 'pointer';
+  svg.onmousemove = e => { const r = e.target.closest('rect[data-i]'); if (!r){ tip.hidden = true; return; }
+    const x = data[+r.dataset.i], bb = box.getBoundingClientRect(), rb = r.getBoundingClientRect();
+    tip.hidden = false; tip.style.left = (rb.left - bb.left + rb.width/2) + 'px'; tip.style.top = (e.clientY - bb.top) + 'px';
+    tip.textContent = `${niceDay(x.d)} · ${x.v != null ? x.v + ' mg' : 'no dose recorded'}`; };
+  svg.onmouseleave = () => tip.hidden = true;
+  svg.onclick = e => { const r = e.target.closest('rect[data-i]'); if (r) openDay(data[+r.dataset.i].d, 'med'); };
+}
+function renderHistTable(){
+  const ds = histDays().reverse().filter(d => days[d] && ((days[d].entries || []).length || days[d].warf != null || (days[d].inr || []).length || days[d].medNote));
+  $('hist-rows').innerHTML = ds.length ? ds.map(d => { const r = days[d], t = totals(d), ins = (r.inr || []);
+    const inr = ins.map(x => `${fmt2(x.v)}${x.src === 'lab' ? ' (lab)' : ''}`).join(', ');
+    const out = inr && ins.some(x => x.v < inrLo || x.v > inrHi);
+    return `<tr data-d="${d}"><td class="num" style="white-space:nowrap">${niceDay(d)}</td>
+      <td class="n num">${t.n ? fmt(t.ug) : '–'}</td><td class="n num">${t.n ? pct(t.ug) : '–'}</td>
+      <td class="n num">${r.warf != null ? r.warf : '–'}</td><td class="n num">${inr ? (out ? `<span class="state-over">${inr}</span>` : inr) : '–'}</td>
+      <td class="fr-name" style="max-width:260px">${esc(r.medNote || '')}</td>
+      <td class="n"><span class="rowacts"><button class="sm" data-toggle="${d}" aria-expanded="${histOpen===d}">${histOpen===d ? 'Hide food' : `Food (${(r.entries||[]).length})`}</button><button class="sm" data-open="med" data-d="${d}">Warfarin/INR</button></span></td></tr>` + (histOpen === d ? histDetail(d) : ''); }).join('')
+    : '<tr><td colspan="7" class="empty">Nothing recorded in this period.</td></tr>';
+}
+let histOpen = null;
+function histDetail(d){
+  const e = entries(d);
+  return `<tr class="hist-detail"><td colspan="7">${e.length ? `<div class="hist-items">${e.map((x,i) => { const it = item(x);
+    return `<div class="hist-item"><span>${esc(it.name)} <span class="fr-name">${{us:'US', fr:'France', rc:'recipe', est:'photo'}[it.origin] || ''}</span></span>
+      <label class="hug"><input type="number" min="0" step="any" inputmode="decimal" value="${x.g}" data-hg="${i}" data-d="${d}" aria-label="Grams of ${esc(it.name)}"> g</label>
+      <span class="num" id="hug-${d}-${i}">${it.ug != null ? fmt(it.ug) + ' µg' : 'no data'}</span>
+      <button class="sm danger-t" data-hdel="${i}" data-d="${d}" aria-label="Remove ${esc(it.name)}">Remove</button></div>`; }).join('')}</div>` : '<span class="fr-name">No food logged this day.</span>'}
+    <div style="margin-top:8px"><button class="sm" data-open="food" data-d="${d}">Add or change food on this day</button></div></td></tr>`;
+}
+$('hist-rows').onclick = async e => {
+  const del = e.target.closest('[data-hdel]');
+  if (del){ const d = del.dataset.d, i = +del.dataset.hdel;
+    const doc = {...dayRec(d), entries: entries(d).filter((_,j) => j !== i)}; days[d] = doc; renderHistory(); await save(d, doc); return; }
+  if (e.target.closest('input')) return;
+  const b = e.target.closest('[data-open]'); if (b){ openDay(b.dataset.d, b.dataset.open); return; }
+  const tr = e.target.closest('tr[data-d]'); if (tr){ histOpen = histOpen === tr.dataset.d ? null : tr.dataset.d; renderHistTable(); }
+};
+let hgTimer = null;
+$('hist-rows').oninput = e => {
+  const t = e.target; if (t.dataset.hg == null) return;
+  const d = t.dataset.d, i = +t.dataset.hg, g = parseFloat(t.value); if (!(g > 0)) return;
+  const nx = scaleEntry(entries(d)[i], Math.round(g*10)/10), it = item(nx);
+  const doc = {...dayRec(d), entries: entries(d).map((y,j) => j === i ? nx : y)}; days[d] = doc;
+  const cell = document.getElementById(`hug-${d}-${i}`); if (cell) cell.textContent = it.ug != null ? fmt(it.ug) + ' µg' : 'no data';
+  clearTimeout(hgTimer); hgTimer = setTimeout(async () => { const keep = document.activeElement; renderHistory(); await save(d, days[d]); }, 900);
+};
+
+/* ---------- full-size charts ---------- */
+let zoomKind = null;
+const ZOOM = {vk: ['Vitamin K per day', () => 'Target ' + target + '% · dashed line 120 µg'], warf: ['Warfarin per day', () => $('warf-stat').textContent], inr: ['INR readings', () => `Target ${inrLo.toFixed(1)}–${inrHi.toFixed(1)} · ` + $('inr-range-stat').textContent]};
+function drawZoom(){
+  if (!zoomKind) return;
+  const el = $('zoom-box'), W = Math.max(320, Math.round(el.clientWidth)), H = Math.max(200, Math.round(el.clientHeight));
+  const z = {el, W, H};
+  ({vk: renderChart, warf: renderWarfChart, inr: renderInrChart})[zoomKind](z);
+  $('zoom-title').textContent = ZOOM[zoomKind][0] + ' · ' + $('hist-n').selectedOptions[0].textContent.toLowerCase();
+  $('zoom-sub').textContent = ZOOM[zoomKind][1]();
+}
+function openZoom(k){ zoomKind = k; $('zoom').hidden = false; document.body.classList.add('zoomed'); requestAnimationFrame(drawZoom); $('zoom-close').focus(); }
+function closeZoom(){ if (!zoomKind) return; const k = zoomKind; zoomKind = null; $('zoom').hidden = true; $('zoom-box').innerHTML = ''; document.body.classList.remove('zoomed'); const b = document.querySelector(`[data-zoom="${k}"]`); if (b) b.focus(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-zoom]'); if (b) openZoom(b.dataset.zoom); });
+$('zoom-close').onclick = closeZoom;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
+window.addEventListener('resize', () => { if (zoomKind) drawZoom(); });
+// tapping a day inside the full-size chart opens it and closes the overlay
+$('zoom-box').addEventListener('click', () => { if (zoomKind && tab !== 'hist') closeZoom(); });
+
+/* ---------- chart ---------- */
+function renderChart(z){
+  if (tab !== 'hist') return;
+  const ds = histDays(), N = ds.length;
+  const data = ds.map(d => ({d, ...totals(d)}));
+  const W = z ? z.W : 720, H = z ? z.H : 200, L = 40, R = 8, T = 10, B = 26;
+  const max = Math.max(REF*1.25, target/100*REF*1.1, ...data.map(x => x.ug));
+  const top = Math.ceil(max/60)*60;
+  const y = v => T + (H-T-B)*(1 - v/top);
+  const bw = (W-L-R)/N, barW = Math.max(2, Math.min(z ? 40 : 22, bw - (N > 60 ? 1 : 6))), step = Math.ceil(N / Math.max(4, Math.floor(W / 90)));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily vitamin K totals">`;
+  for (let v = 0; v <= top; v += top/4){ s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`; }
+  s += `<line x1="${L}" x2="${W-R}" y1="${y(REF)}" y2="${y(REF)}" stroke="var(--ink-2)" stroke-dasharray="5 4" stroke-width="1.2"/>`;
+  s += `<line x1="${L}" x2="${W-R}" y1="${y(target/100*REF)}" y2="${y(target/100*REF)}" stroke="var(--warn)" stroke-width="2"/>`;
+  const bar = (x, v, col) => { if (!v) return ''; const h = Math.max(2, y(0)-y(v)), r = Math.min(4, barW/2, h);
+    return `<path d="M${x},${y(0)} V${y(0)-h+r} Q${x},${y(0)-h} ${x+r},${y(0)-h} H${x+barW-r} Q${x+barW},${y(0)-h} ${x+barW},${y(0)-h+r} V${y(0)} Z" fill="${col}"/>`; };
+  data.forEach((x,i) => {
+    const cx = L + bw*i + bw/2;
+    s += bar(cx - barW/2, x.ug, 'var(--leaf)');
+    if ((N-1-i) % step === 0) s += `<text x="${i === N-1 ? W-R : cx}" y="${H-8}" text-anchor="${i === N-1 ? 'end' : 'middle'}">${x.d.slice(5).replace('-','/')}</text>`;
+    s += `<rect x="${L+bw*i}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" data-i="${i}"/>`;
+  });
+  s += `</svg><div class="tip" hidden></div>`;
+  const box = z ? z.el : $('chart'); box.innerHTML = s;
+  const tip = box.querySelector('.tip'), svg = box.querySelector('svg');
+  svg.onmousemove = e => { const r = e.target.closest('rect[data-i]'); if (!r){ tip.hidden = true; return; }
+    const x = data[+r.dataset.i], bb = box.getBoundingClientRect(), rb = r.getBoundingClientRect();
+    tip.hidden = false; tip.style.left = (rb.left - bb.left + rb.width/2) + 'px'; tip.style.top = (e.clientY - bb.top) + 'px';
+    tip.textContent = x.n ? `${niceDay(x.d)} · ${fmt(x.ug)} µg · ${pct(x.ug)} (target ${target}%)` : `${niceDay(x.d)} · nothing logged`; };
+  svg.onmouseleave = () => tip.hidden = true;
+  svg.onclick = e => { const r = e.target.closest('rect[data-i]'); if (r) openDay(data[+r.dataset.i].d, 'food'); };
+  svg.style.cursor = 'pointer';
+}
+
+/* ---------- storage ----------
+   Every change is written to this browser first (vk-days) and marked pending (vk-pending),
+   then uploaded to the account store. If the upload fails or times out (no connection),
+   it stays pending and is retried when the connection returns. */
+const LS = {
+  get(k, dflt){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let pending = new Set(LS.get('vk-pending', []));
+let remote = null, localMsg = '', flushing = false;
+days = LS.get('vk-days', {}) || {};
+target = +LS.get('vk-target', 55) || 55;
+{ const ir = LS.get('vk-inr', null); if (ir && ir.lo > 0 && ir.hi > ir.lo){ inrLo = ir.lo; inrHi = ir.hi; } }
+recipes = LS.get('vk-recipes', {}) || {};
+function persistLocal(){ LS.set('vk-days', days); LS.set('vk-target', target); LS.set('vk-inr', {lo: inrLo, hi: inrHi}); LS.set('vk-recipes', recipes); LS.set('vk-pending', [...pending]); }
+function setStatus(){
+  const el = $('store-status'), n = pending.size;
+  if (localMsg){ el.textContent = localMsg; return; }
+  if (!remote){ el.textContent = 'Opening storage…'; return; }
+  el.textContent = n ? (lastErr ? `${n} change${n>1?'s':''} not saved yet (${lastErr}). Tap here to retry.` : 'Saving…') : (lastErr.startsWith('One change') ? lastErr : 'Saved on this iPhone.');
+  el.style.cursor = n ? 'pointer' : '';
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+let lastErr = '', flushAgain = false;
+const clean = v => v == null ? v : JSON.parse(JSON.stringify(v));   // drops undefined, turns NaN into null
+async function flush(){
+  if (!remote || !pending.size){ setStatus(); return; }
+  if (flushing){ flushAgain = true; return; }
+  flushing = true;
+  do {
+    flushAgain = false;
+    for (const d of [...pending]){
+      const payload = clean(d === '__settings' ? {target, inrLo, inrHi} : d.startsWith('r:') ? (recipes[d.slice(2)] || null) : (days[d] || {date: d, entries: []}));
+      try { await withTimeout(remote(d, payload), 10000); pending.delete(d); lastErr = ''; persistLocal(); }
+      catch (e) {
+        const code = (e && e.code) || (e && e.message) || 'error';
+        lastErr = code;
+        if (code === 'invalid_argument' || code === 'transform_error'){ pending.delete(d); persistLocal(); lastErr = 'One change for ' + d + ' could not be stored.'; continue; }
+        if (code === 'timeout' || code === 'unavailable' || code === 'resource_exhausted') break;   // connection trouble: try again later
+      }
+    }
+  } while (flushAgain);
+  flushing = false; setStatus();
+}
+$('store-status').onclick = () => { if (pending.size) flush(); };
+async function save(d, doc){ pending.add(d); persistLocal(); setStatus(); await flush(); }
+function useLocal(msg){ localMsg = msg; pending.clear(); persistLocal(); setStatus(); renderDay(); renderRecipes(); }
+async function initStore(){
+  for (let i = 0; i < 30 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+  if (!window.claude || !window.claude.use){ useLocal('Storage is not available. Open the app from its Home Screen icon.'); return; }
+  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  const uid = user ? await user.id() : null;
+  if (!db || !uid){ useLocal('Storage is not available. Open the app from its Home Screen icon.'); return; }
+  const col = db.collection('data/users/' + uid);
+  const rcol = db.doc('data/users/' + uid + '/profile').collection('recipes');
+  remote = (d, doc) => d.startsWith('r:') ? (doc ? rcol.doc(d.slice(2)).set(doc) : rcol.doc(d.slice(2)).delete())
+                                         : col.doc(d === '__settings' ? 'settings' : d).set(doc);
+  rcol.onSnapshot(snap => {
+    const next = {};
+    snap.docs.forEach(x => { const v = x.data(); if (v && v.id) next[v.id] = v; });
+    for (const k of pending) if (k.startsWith('r:')){ const id = k.slice(2); if (recipes[id]) next[id] = recipes[id]; else delete next[id]; }
+    recipes = next; persistLocal(); renderRecipes(); renderResults();
+  }, () => {});
+  col.doc('settings').onSnapshot(s => {
+    if (s.exists && !pending.has('__settings')){ const sd = s.data() || {}; let ch = false;
+      const v = +sd.target; if (v > 0 && v !== target){ target = v; ch = true; }
+      if (+sd.inrLo > 0 && +sd.inrHi > +sd.inrLo && (sd.inrLo !== inrLo || sd.inrHi !== inrHi)){ inrLo = +sd.inrLo; inrHi = +sd.inrHi; ch = true; }
+      if (ch){ persistLocal(); renderDay(); } }
+  }, () => {});
+  col.orderBy('date','desc').limit(100000).onSnapshot(snap => {
+    const next = {};
+    snap.docs.forEach(x => { const v = x.data(); if (v && v.date) next[v.date] = v; });
+    for (const d of pending) if (d !== '__settings' && !d.startsWith('r:') && days[d]) next[d] = days[d];   // local changes not yet uploaded win
+    days = next; persistLocal(); setStatus(); renderDay();
+  }, () => { setStatus(); });
+  window.addEventListener('online', flush);
+  window.addEventListener('offline', setStatus);
+  setInterval(flush, 30000);
+  flush();
+}
+
+/* ---------- boot ---------- */
+{ let t0 = 'food'; try { t0 = localStorage.getItem('vk-tab') || 'food'; } catch (e) {} const hs = location.hash.slice(1); if (['food','med','hist'].includes(hs)) t0 = hs; showTab(t0); }
+renderDay(); renderResults(); renderRecipes();
+fetch('kdata.json').then(r => r.json()).then(d => {
+  US = d.us; FR = d.fr;
+  IUS = index(US, f => f[2], f => f[2]); IFR = index(FR, f => f[1] + ' ' + f[2], f => f[1]);
+  renderBuilder(); estReady();
+  $('q').placeholder = `Search ${US.length.toLocaleString()} US and ${FR.length.toLocaleString()} French foods, in English or French`;
+  renderResults();
+}).catch(() => { $('res-us').innerHTML = $('res-fr').innerHTML = '<div class="none">The food data did not load. Reload the page.</div>'; });
+$('q').oninput = renderResults;
+initStore().catch(() => useLocal('Storage is not available. Open the app from its Home Screen icon.'));
+initSample().catch(() => { $('est-panel').hidden = true; $('imp-box').hidden = true; });
+initDownloads().catch(() => { $('exp-row').hidden = true; });
+setTimeout(loadXlsx, 1500);
+})();
+</script>
+<script src="backup.js"></script>
+
+</body></html>
