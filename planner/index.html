@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Planner"><meta name="theme-color" content="#f7f8fa">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
+<title>Planner</title>
+<style>
+:root{color-scheme:light;--ink:#1d2433;--mute:#566074;--line:#dfe3ea;--bg:#f7f8fa;--card:#fff;--acc:#2f5d8a;--good:#2a7448;--bad:#b23b3b;--soft:#eef3f8}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:18px 16px 130px}
+h1{font-size:22px;margin:0 0 2px}h2{font-size:18px;margin:0 0 8px}h3{font-size:15.5px;margin:18px 0 6px}
+p{margin:6px 0}.note{color:var(--mute);font-size:13.5px}
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;margin:8px 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{flex:0 1 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 16px;font-size:16px;font-weight:600;color:var(--mute);min-height:46px;white-space:nowrap}
+.tabs button.on{color:var(--acc);border-color:var(--acc)}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-bottom:14px;align-items:start}.cols .card{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 12px}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi .l{color:var(--mute);font-size:13px;line-height:1.3}.kpi .v{font-size:18px;font-weight:650;margin-top:2px}
+.f label,label.f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 0}
+input,select,button{font:inherit;color:var(--ink);border:1px solid #c3cad5;border-radius:8px;background:#fff;min-height:40px;padding:6px 9px}
+input[type=number]{width:112px;text-align:right;flex:none}input.sm{width:84px}select{max-width:62%;flex:none}
+input[type=checkbox]{width:20px;height:20px;min-height:0;vertical-align:-4px;margin:0 6px 0 0;accent-color:var(--acc)}
+button{cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.ok{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.flow{width:100%;border-collapse:collapse}.flow td{padding:7px 0;border-bottom:1px solid var(--line)}.flow td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.flow tr.t td{font-weight:650;border-bottom:0;font-size:17px}
+.ycards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:10px 0}
+.yc1{border:1px solid var(--line);border-radius:10px;padding:12px}.yc1 h3{margin:0 0 4px;font-size:17px}.yc1 dl{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin:6px 0 0}.yc1 dt{color:var(--mute)}.yc1 dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.brk{margin-top:8px}.brk svg{display:block;width:100%;height:12px;border-radius:3px}.brk span{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px}
+table.d{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.d th,.d td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.d th{font-size:13px;color:var(--mute);background:#fafbfc;white-space:normal;vertical-align:bottom;font-weight:600}
+.d td:first-child,.d th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+.d tr.sub td{font-weight:600;background:#f6f8fb}.d tr.tot td{font-weight:650;border-top:2px solid var(--ink)}.d tr.grp td{background:var(--soft);font-weight:650;text-align:left}
+.d tr.clk{cursor:pointer}.d tr.clk td:first-child{color:var(--acc);font-weight:600}.d tr.sel td{background:#e6eef7}
+.d td.l{white-space:normal;text-align:left}td.det{padding:0!important;position:static!important;white-space:normal!important}
+.det table{font-size:14px}.det td:first-child{white-space:normal}
+.pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.pills button{flex:none}.pills button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chartbox{height:300px;position:relative;margin:6px 0}
+details>summary{cursor:pointer;color:var(--acc);font-weight:600;padding:10px 0}
+.fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 12px}.fxgrid label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.one{display:grid;grid-template-columns:minmax(0,1fr) 84px 104px;gap:6px;margin:6px 0}.one input{width:100%}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#1d2433;color:#fff;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+#bar div.in{max-width:1168px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#bar .l{font-size:12px;line-height:1.2;color:#c5cede}#bar .v{font-size:17px;font-weight:650}#bar .dl{font-size:12px;line-height:1.2;min-height:15px;color:#c5cede}
+#bar .up{color:#8fdcae}#bar .dn{color:#ffb0a8}
+@media(max-width:700px){
+ .wrap{padding:12px 12px 130px}h1{font-size:19px}.card{padding:13px 12px}
+ .tabs{margin-inline:-12px;justify-content:space-between}.tabs button{padding:10px 7px;font-size:14.5px;flex:1 1 auto}
+ input,select,button{font-size:16px;min-height:44px}
+ .kpis{grid-template-columns:1fr 1fr}
+ .chartbox{height:250px}
+ #incTable .yc:not(.on){display:none}#incTable td:first-child{white-space:normal}
+ .d th,.d td{padding:9px 6px}#bar .v{font-size:16px}
+}
+@media(min-width:701px){#incPills{display:none}}
+[hidden]{display:none!important}
+.wrap{padding-top:calc(12px + env(safe-area-inset-top,0px))}.tabs{top:env(safe-area-inset-top,0px)}
+.hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))}
+#gate .box{width:100%;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+#gate label{display:block;margin:14px 0 4px;font-weight:600}#gate input{width:100%;font-size:17px;min-height:46px}#gate button{width:100%;margin-top:14px;min-height:46px}
+#cover{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:650}
+#vaultWarn{background:#fbe9e7;color:#8c2a2a;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-weight:600}
+#srcText{white-space:pre-line}#dataCard input:not([type=checkbox]){width:62%;text-align:left}
+</style>
+</head>
+<body>
+<div id="cover" hidden>Planner</div>
+<div id="gate"><div class="box"><h1>Planner</h1>
+<form id="fPick" hidden><p class="note">Load your private data file, or a backup. It stays on this device, encrypted.</p><label for="gFile">Your file</label><input type="file" id="gFile" accept=".json,application/json"><button class="pri" type="submit">Continue</button></form>
+<form id="fNew" hidden><p class="note">Choose a password. It encrypts everything here and every backup. It cannot be recovered, so keep it in your password manager.</p><input type="text" name="username" autocomplete="username" value="Planner" hidden><label for="gNew">New password, 10 characters or more</label><input type="password" id="gNew" autocomplete="new-password"><label for="gNew2">Repeat it</label><input type="password" id="gNew2" autocomplete="new-password"><button class="pri" type="submit">Encrypt and open</button><button type="button" data-back>Back</button></form>
+<form id="fOpenFile" hidden><p class="note">This backup is encrypted.</p><label for="gFilePw">Its password</label><input type="password" id="gFilePw" autocomplete="current-password"><button class="pri" type="submit">Open the backup</button><button type="button" data-back>Back</button></form>
+<form id="fUnlock" hidden><input type="text" name="username" autocomplete="username" value="Planner" hidden><label for="gPw">Password</label><input type="password" id="gPw" autocomplete="current-password"><button class="pri" type="submit">Unlock</button><button type="button" id="gForgot">I forgot it</button>
+<div id="gEraseBox" hidden><p>A forgotten password cannot be recovered. You can erase this device's copy and start again from a file.</p><button type="button" id="gErase">Erase and start again</button></div></form>
+<p id="gateErr" class="bad" role="alert"></p></div></div>
+<div class="wrap" id="app" hidden><p id="vaultWarn" role="alert" hidden></p>
+<div class="hd"><h1>{{title}}</h1><button data-lock>Lock</button></div>
+<p class="note">2027 dollars (inflation removed). Change anything; everything recalculates.</p>
+<nav class="tabs" id="tabs"><button data-t="decisions">Decisions</button><button data-t="withdrawals">401(k)</button><button data-t="income">Income</button><button data-t="budget">Budget</button><button data-t="results">Results</button></nav>
+
+<section class="panel" id="p-decisions">
+<div class="card"><h2>Paying for the two apartments</h2><table class="flow" id="flow"></table><div id="flowMsg"></div></div>
+<div class="cols">
+<div class="card f"><h2>{{A}}</h2>
+ <label><span><input type="checkbox" id="firstBuy">Buy (otherwise rent 6 months a year)</span></label>
+ <label>Purchase year <input type="number" class="sm" id="firstY" min="2027" max="2040"></label>
+ <label>Total cost, fees included (€) <input type="number" id="firstAllIn" step="5000"></label>
+ <label>Furnishing and repairs (€) <input type="number" id="firstFurn" step="1000"></label>
+ <label>Euro savings available (€) <input type="number" id="eurCash" step="1000"></label>
+ <label>Cushion: extra euros to keep (€) <input type="number" id="cushion" step="1000"></label>
+</div>
+<div class="card f"><h2>{{h}}</h2>
+ <label><span><input type="checkbox" id="hOn">Sell the house</span></label>
+ <label>Sale year <input type="number" class="sm" id="hSaleY" min="2027" max="2045"></label>
+ <label>Sale price, today's dollars ($) <input type="number" id="hPrice" step="10000"></label>
+ <label>Selling costs (%) <input type="number" class="sm" id="hSell" step="0.5"></label>
+ <label>State tax if rented out first ($) <input type="number" id="hPA" step="500"></label>
+ <label>Rent received, 2030 until the sale ($/yr) <input type="number" id="hRent" step="1000"></label>
+ <p class="note" id="hTxt"></p>
+</div>
+<div class="card f"><h2>{{Bd}}</h2>
+ <label><span><input type="checkbox" id="secondOn">Buy (otherwise rent 6 months a year)</span></label>
+ <label>Purchase year <input type="number" class="sm" id="secondY" min="2027" max="2045"></label>
+ <label>Surface (m²) <input type="number" class="sm" id="pM2" step="1"></label>
+ <label>Area <select id="pArr"></select></label>
+ <label>Price per m² (€) <input type="number" id="pEurM2" step="50"></label>
+ <label>Buying costs (%) <input type="number" class="sm" id="pCost" step="0.5"></label>
+ <label>Furnishing and repairs (€) <input type="number" id="pFurn" step="1000"></label>
+ <p class="note" id="pTxt"></p>
+</div>
+<div class="card f"><h2>Pensions</h2>
+ <label>{{a}} claims Social Security at <select id="ssC"></select></label>
+ <label>{{b}} claims Social Security at <select id="ssI"></select></label>
+ <p class="note" id="ssTxt"></p>
+ <label><span><input type="checkbox" id="annOn">{{annT}}</span></label>
+ <label>Annuity, both together ($/yr, fixed) <input type="number" id="annAmt" step="500"></label>
+ <label>First payment, year <input type="number" class="sm" id="annY"></label>
+ <label>First payment, month (1–12) <input type="number" class="sm" id="annM" min="1" max="12"></label>
+ <p class="note">{{annN}}</p>
+</div>
+<div class="card f"><h2>401(k) withdrawal rule</h2>
+ <label>For the apartments <select id="limit"><option value="cost">Lowest total cost</option><option value="irmaa">Avoid Medicare surcharge</option><option value="22">Stay within 22%</option><option value="12">Stay within 12%</option></select></label>
+ <label><span><input type="checkbox" id="fill">Also fill the 12% bracket each year from 2030 to age 74, and reinvest it</span></label>
+ <p class="note" id="limTxt"></p><p class="note" id="fillTxt"></p>
+</div>
+<div class="card f"><h2>Other budget choices</h2>
+ <label>Travel ($/yr) <input type="number" id="travel" step="500"></label>
+ <label>Keep Medigap (Medicare supplement) through <input type="number" class="sm" id="medigapEnd"></label>
+ <label>{{B}} rent (€/month) <input type="number" id="rentP" step="50"></label>
+ <label>{{A}} rent (€/month) <input type="number" id="rentB" step="50"></label>
+ <label>Dollars per euro, every year <input type="number" class="sm" id="fxAll" step="0.01"></label>
+ <div class="row"><button data-setfx="1.07">1.07 (Dec 2026)</button><button data-setfx="1.14">1.14</button><button data-setfx="1.175">1.175</button></div>
+ <h3>One-off expenses</h3>
+ <div class="one note"><span>What</span><span>Year</span><span>Dollars</span></div>
+ <div class="one"><input id="o1n" aria-label="Expense 1 name" placeholder="e.g. moving"><input type="number" id="o1y" aria-label="Expense 1 year"><input type="number" id="o1a" aria-label="Expense 1 dollars"></div>
+ <div class="one"><input id="o2n" aria-label="Expense 2 name"><input type="number" id="o2y" aria-label="Expense 2 year"><input type="number" id="o2a" aria-label="Expense 2 dollars"></div>
+ <div class="one"><input id="o3n" aria-label="Expense 3 name"><input type="number" id="o3y" aria-label="Expense 3 year"><input type="number" id="o3a" aria-label="Expense 3 dollars"></div>
+</div>
+</div>
+<div class="card"><h2>Compare {{A}} purchase years</h2><p class="note">Re-plans the withdrawals for each year, everything else as set.</p><button id="bYears">Compare 2028–2034</button><div id="yearsBox"></div></div>
+<div class="card"><h2>Scenarios</h2><p class="note">Save a version under a name to come back to it.</p>
+ <div class="row"><input id="scName" aria-label="Scenario name" placeholder="Name"><button id="scSave">Save</button></div>
+ <div class="row"><select id="scList" aria-label="Saved scenarios"></select><button id="scLoad">Open</button><button id="scDel">Delete</button></div>
+ <div class="row"><button id="reset">Reset to defaults</button><span id="scMsg" class="note"></span></div></div>
+<div class="card f" id="dataCard"><h2>Backup and password</h2><p class="note">Your plan is stored only on this device, encrypted. Deleting the app erases it, so keep a backup in Files.</p><p id="bkInfo"></p>
+ <div class="row"><button class="pri" id="bkSave">Back up now</button><button data-lock>Lock now</button></div>
+ <label>Restore a backup or load a new data file <input type="file" id="rsFile" accept=".json,application/json"></label>
+ <div id="rsBox" hidden><p id="rsTxt"></p><label id="rsPwRow">Backup's password <input type="password" id="rsPw" autocomplete="off"></label><button id="rsGo">Replace</button></div>
+ <details><summary>Change password</summary><label>Current <input type="password" id="cpOld" autocomplete="current-password"></label><label>New <input type="password" id="cpNew" autocomplete="new-password"></label><label>Repeat <input type="password" id="cpNew2" autocomplete="new-password"></label><button id="cpGo">Change password</button></details>
+ <p id="bkMsg" class="note" role="status"></p></div>
+</section>
+
+<section class="panel" id="p-withdrawals">
+<div class="card"><h2>Taking the apartment money out of the 401(k)</h2>
+ <div class="kpis" id="wK"></div><div id="wMsg"></div>
+ <div class="row"><button id="bAuto" class="pri">Use the automatic plan</button><button id="bEqual">Equal each year</button></div>
+ <div class="ycards" id="wCards"></div>
+ <p class="note">Edit any year's euros to try your own split. The plan withholds 20% at payout; the true tax is settled on your return.</p></div>
+<div class="card"><h2>All 401(k) withdrawals, year by year</h2>
+ <p class="note">"Next $1,000" is the real tax rate on one more withdrawal. It can exceed the bracket because extra income makes more of your Social Security taxable.</p>
+ <div class="scroll"><table class="d" id="planT"></table></div></div>
+<div class="card"><details><summary>If the whole amount came out in one year</summary><div class="scroll"><table class="d" id="oneTable"></table></div></details></div>
+</section>
+
+<section class="panel" id="p-income">
+<div class="card"><h2>Income and taxes</h2><div class="pills" id="incPills"></div><div class="scroll"><table class="d" id="incTable"></table></div></div>
+<div class="card f"><details><summary>Payroll settings and loan</summary>
+ <label>Payroll + state and local wage taxes (%) <input type="number" class="sm" id="payroll" step="0.1"></label>
+ <label>Employer contribution, {{a}} (%) <input type="number" class="sm" id="erC" step="0.5"></label>
+ <label>Employer contribution, {{b}} (%) <input type="number" class="sm" id="erI" step="0.5"></label>
+ <label>Loan repaid from savings ($) <input type="number" id="loan" step="1000"></label>
+ <label>Repaid in <input type="number" class="sm" id="loanYear"></label></details></div>
+</section>
+
+<section class="panel" id="p-budget">
+<div class="card"><h2>Yearly budget</h2><div class="kpis" id="budK"></div><div class="chartbox"><canvas id="chart"></canvas></div></div>
+<div class="card"><h2>By year</h2><p class="note">Thousands of dollars, both of you alive. Tap a year for its exact detail.</p><table class="d" id="yTable"></table><div class="row"><button id="moreY">Show all years</button></div></div>
+<div class="card f"><details><summary>Rentals before buying, health costs, exchange rate by year</summary>
+ <label><span><input type="checkbox" id="r28">2028: rent 6 months in</span> <select id="city28"><option value="B">{{B}}</option><option value="A">{{A}}</option></select></label>
+ <label><span><input type="checkbox" id="r29P">2029: rent {{B}} 6 months</span></label>
+ <label><span><input type="checkbox" id="r29B">2029: rent {{A}} 6 months</span></label>
+ <label><span><input type="checkbox" id="irmaaIn">Show the Medicare income surcharge in the budget</span></label>
+ <label>Health costs above inflation (%/yr) <input type="number" class="sm" id="healthX" step="0.5"></label>
+ <h3>Dollars per euro by year</h3><div class="fxgrid" id="fxGrid"></div></details></div>
+</section>
+
+<section class="panel" id="p-results">
+<div class="card"><h2>Does the plan hold?</h2><div class="kpis" id="mcK"></div><p class="note" id="mcMsg"></p></div>
+<div class="card"><h2>Guaranteed income against your budget</h2><p class="note" id="covTxt"></p><div class="chartbox"><canvas id="cov"></canvas></div></div>
+<div class="card"><h2>If markets fall just as you retire</h2><p class="note">Returns of −25%, −20% and −5% above inflation in 2028, 2029 and 2030, then normal. Withdrawals as planned.</p><div class="scroll"><table class="d" id="crashT"></table></div></div>
+<div class="card f"><h2>Who pays for each year</h2>
+ <label>Market <select id="mkt"><option value="med">Median every year</option><option value="crash">Fall in 2028–2030</option></select></label>
+ <label>{{a}} lives to <input type="number" class="sm" id="dCage"></label><label>{{b}} lives to <input type="number" class="sm" id="dIage"></label>
+ <div class="chartbox"><canvas id="incChart"></canvas></div><p class="note">From 75, required withdrawals rise above spending; the unspent part is reinvested.</p></div>
+<div class="card"><h2>Estate while either of you is alive</h2><p class="note" id="estTxt"></p><div class="chartbox"><canvas id="fan"></canvas></div></div>
+<div class="card"><h2>401(k) and other savings</h2><div class="kpis" id="k401"></div><div class="chartbox"><canvas id="lChart"></canvas></div>
+ <details><summary>Full year-by-year table</summary><div class="scroll"><table class="d" id="pTable"></table></div></details></div>
+<div class="card"><h2>Compare claiming ages</h2><button id="bCmp">Compare ages 65–70</button><div id="cmpBox"></div></div>
+<div class="card"><h2>Three buckets at the start of 2029</h2><div id="buckets"></div></div>
+<div class="card f"><details><summary>Assumptions: markets, health, legacy goal, starting balances</summary><div class="cols">
+ <div><h3>Markets</h3>
+ <label>Return above inflation (%) <input type="number" class="sm" id="mu" step="0.25"></label>
+ <label>Volatility (%) <input type="number" class="sm" id="sigma" step="1"></label>
+ <label>Inflation (%) <input type="number" class="sm" id="infl" step="0.25"></label>
+ <label>Cash, above inflation (%) <input type="number" class="sm" id="cashR" step="0.25"></label>
+ <label>Simulated lives <select id="nPaths"><option>1000</option><option selected>2000</option><option>5000</option></select></label></div>
+ <div><h3>Health and legacy</h3>
+ <label>{{a}}'s mortality × average <input type="number" class="sm" id="multC" step="0.25"></label>
+ <label>{{b}}'s mortality × average <input type="number" class="sm" id="multI" step="0.1"></label>
+ <label>Survivor spends (% of couple) <input type="number" class="sm" id="surv" step="5"></label>
+ <label>Minimum estate from 2035 ($) <input type="number" id="floor" step="50000"></label>
+ <label><span><input type="checkbox" id="flatIn">Count the {{A}} flat</span></label>
+ <label><span><input type="checkbox" id="flatP">Count the {{B}} flat too</span></label></div>
+ <div><h3>Balances, end of 2026</h3>
+ <label>401(k), freely invested ($) <input type="number" id="L0" step="1000"></label>
+ <label>{{t1}} ($) <input type="number" id="RC0" step="1000"></label>
+ <label>{{t2}} ($) <input type="number" id="RA0" step="1000"></label>
+ <label>{{t3}} ($) <input type="number" id="TI0" step="1000"></label>
+ <label>US savings ($) <input type="number" id="S0" step="1000"></label></div>
+</div></details>
+<details><summary>Sources and what is not included</summary><p class="note" id="srcText"></p></details></div>
+</section>
+</div>
+<div id="bar" hidden aria-live="polite"><div class="in" id="barIn"></div></div>
+<script src="chart.umd.js"></script><script src="app.js"></script><script src="vault.js"></script>
+</body>
+</html>
